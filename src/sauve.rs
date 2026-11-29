@@ -491,14 +491,16 @@ mod tests {
         let (r, _) = charger(&d);
         assert_eq!(r.nourriture[5], 3);
         assert_eq!(r.festin, q.festin);
-        // Bonus abîmé (nourriture inconnue, durée hors limite) : retiré ou ramené au plafond.
+        // Bonus abîmé (nourriture inconnue, durée hors limite) : retiré ou ramené au garde-fou.
         for (festin, attendu) in [
             (r#"{"niveau":42,"reste":10.0}"#, None),
             (r#"{"niveau":1,"reste":-3.0}"#, None),
             (
                 r#"{"niveau":1,"reste":1e9}"#,
-                Some(90.0 * crate::nourriture::PLAFOND),
+                Some(crate::nourriture::PLAFOND_S),
             ),
+            // Plusieurs heures d'avance (v0.19) : gardées telles quelles.
+            (r#"{"niveau":2,"reste":36000.0}"#, Some(36_000.0)),
         ] {
             let j = json.replace(
                 r#""prochain_id":1"#,

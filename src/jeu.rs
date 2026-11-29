@@ -1,7 +1,7 @@
 //! Logique du jeu idle : raretés, œufs, poissons, revenus, gains hors ligne, format des nombres.
 //! Toutes les valeurs d'équilibrage sont ici (courbes documentées dans `docs/equilibrage.md`).
 
-use crate::nourriture::{Festin, MAX_STOCK, NOURRITURES, PLAFOND};
+use crate::nourriture::{Festin, MAX_STOCK, NOURRITURES, PLAFOND_S};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -829,7 +829,7 @@ impl Partie {
             (f.niveau as usize) < NOURRITURES.len() && f.reste.is_finite() && f.reste > 0.0
         });
         if let Some(f) = &mut self.festin {
-            f.reste = f.reste.min(f.nourriture().duree * PLAFOND);
+            f.reste = f.reste.min(PLAFOND_S);
         }
         self.version = self.version.max(VERSION);
     }
@@ -1272,7 +1272,7 @@ fn trunc(v: f64, decimales: usize) -> f64 {
     ((v * f) + 1e-9).floor() / f
 }
 
-/// Durée lisible : « 3 min 20 s », « 2 h 05 », « 1 j 4 h ».
+/// Durée lisible : « 3 min 20 s », « 2 h 05 min », « 1 j 4 h ».
 pub fn duree(s: f64) -> String {
     let s = s.max(0.0) as u64;
     let en = crate::i18n::anglais();
@@ -1281,11 +1281,7 @@ pub fn duree(s: f64) -> String {
     } else if s < 3600 {
         format!("{} min {:02} s", s / 60, s % 60)
     } else if s < 86_400 {
-        if en {
-            format!("{} h {:02} min", s / 3600, s / 60 % 60)
-        } else {
-            format!("{} h {:02}", s / 3600, s / 60 % 60)
-        }
+        format!("{} h {:02} min", s / 3600, s / 60 % 60)
     } else {
         format!(
             "{} {} {} h",
@@ -1293,6 +1289,19 @@ pub fn duree(s: f64) -> String {
             if en { "d" } else { "j" },
             s / 3600 % 24
         )
+    }
+}
+
+/// Durée courte pour le compteur de l'aquarium (police 3x5) : « 5:59 », « 3:12:05 », « 2J 4H ».
+pub fn duree_courte(s: f64) -> String {
+    let s = s.max(0.0) as u64;
+    if s < 3600 {
+        format!("{}:{:02}", s / 60, s % 60)
+    } else if s < 86_400 {
+        format!("{}:{:02}:{:02}", s / 3600, s / 60 % 60, s % 60)
+    } else {
+        let j = if crate::i18n::anglais() { "D" } else { "J" };
+        format!("{}{j} {}H", s / 86_400, s / 3600 % 24)
     }
 }
 
@@ -1675,6 +1684,60 @@ mod tests {
         assert_eq!(p.horodatage, 1060 + 3 * 86_400);
         // Horloge qui recule : rien.
         assert_eq!(p.gains_hors_ligne(10), 0.0);
+    }
+
+    #[test]
+    fn repas_de_plusieurs_heures_hors_ligne() {
+        let mut p = Partie::nouvelle(1000, 3);
+        let base = p.revenu_par_s();
+        // 300 repas de vers (×2, 2 min chacun) = 10 h d'avance.
+        for _ in 0..300 {
+            p.manger(2, 1.0);
+        }
+        assert_eq!(p.festin.unwrap().reste, 36_000.0);
+        assert_eq!(p.revenu_par_s(), base * 2.0);
+        // Absent 3 h : bonus pendant les 3 h, il en reste 7.
+        let g = p.gains_hors_ligne(1000 + 3 * 3600);
+        assert!((g - base * 2.0 * 3.0 * 3600.0).abs() < 1e-6, "{g}");
+        assert_eq!(p.festin.unwrap().reste, 7.0 * 3600.0);
+        // Horloge qui recule : ni gain ni bonus usé.
+        assert_eq!(p.gains_hors_ligne(500), 0.0);
+        assert_eq!(p.festin.unwrap().reste, 7.0 * 3600.0);
+        // Absent 12 h : gains plafonnés à 8 h (dont 7 h de bonus), le bonus s'est écoulé.
+        let t = p.horodatage + 12 * 3600;
+        let g = p.gains_hors_ligne(t);
+        assert!(
+            (g - base * (HORS_LIGNE_MAX_S + 7.0 * 3600.0)).abs() < 1e-6,
+            "{g}"
+        );
+        assert_eq!(p.festin, None);
+    }
+
+    #[test]
+    fn durees_longues_lisibles() {
+        for (l, attendu) in [
+            (
+                crate::i18n::Langue::Fr,
+                ["5 min 59 s", "3 h 12 min", "2 j 4 h"],
+            ),
+            (
+                crate::i18n::Langue::En,
+                ["5 min 59 s", "3 h 12 min", "2 d 4 h"],
+            ),
+        ] {
+            crate::i18n::regler(l);
+            assert_eq!(duree(359.0), attendu[0]);
+            assert_eq!(duree(3.0 * 3600.0 + 12.0 * 60.0 + 30.0), attendu[1]);
+            assert_eq!(duree(2.0 * 86_400.0 + 4.0 * 3600.0), attendu[2]);
+        }
+        crate::i18n::regler(crate::i18n::Langue::Fr);
+        assert_eq!(duree_courte(359.0), "5:59");
+        assert_eq!(duree_courte(3.0 * 3600.0 + 12.0 * 60.0 + 5.0), "3:12:05");
+        assert_eq!(duree_courte(2.0 * 86_400.0 + 4.0 * 3600.0), "2J 4H");
+        assert_eq!(duree_courte(crate::nourriture::PLAFOND_S), "30J 0H");
+        crate::i18n::regler(crate::i18n::Langue::En);
+        assert_eq!(duree_courte(2.0 * 86_400.0 + 4.0 * 3600.0), "2D 4H");
+        crate::i18n::regler(crate::i18n::Langue::Fr);
     }
 
     #[test]

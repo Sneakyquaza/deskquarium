@@ -39,7 +39,7 @@ impl Ecloserie {
             ),
             None => ui.label(
                 RichText::new(tr(
-                    "Un seul bonus à la fois : une meilleure nourriture le remplace, une moins bonne le prolonge un peu (au plus 3 repas d'avance).",
+                    "Un seul bonus à la fois : chaque repas s'ajoute au temps restant, une meilleure nourriture remplace le bonus et reprend ce temps converti.",
                 ))
                 .color(BRUME)
                 .size(14.0),

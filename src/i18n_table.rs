@@ -360,7 +360,7 @@ pub static TABLE: &[(&str, &str)] = &[
     ("violet", "Violet"),
     ("Nourriture", "Food"),
     ("Achète de la nourriture, puis jette-la dans l'aquarium : les poissons viennent la manger et le repas multiplie tes gains un moment.", "Buy food, then throw it into the aquarium: the fish come and eat it, and the meal multiplies your income for a while."),
-    ("Un seul bonus à la fois : une meilleure nourriture le remplace, une moins bonne le prolonge un peu (au plus 3 repas d'avance).", "One bonus at a time: better food replaces it, weaker food extends it a little (at most 3 meals ahead)."),
+    ("Un seul bonus à la fois : chaque repas s'ajoute au temps restant, une meilleure nourriture remplace le bonus et reprend ce temps converti.", "One bonus at a time: each meal adds to the time left, and better food replaces the bonus and converts that time."),
     ("Repas en cours : revenu ×{} · encore {}", "Meal bonus: income ×{} · {} left"),
     ("Repas ×{} · {}", "Meal ×{} · {}"),
     ("Revenu ×{} pendant {}", "Income ×{} for {}"),

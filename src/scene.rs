@@ -1635,8 +1635,11 @@ impl Aquarium {
         let mut revenu = format!("+{}/s", court(partie.revenu_par_s()));
         // v0.16 : bonus du repas en cours (multiplicateur, temps restant).
         if let Some(f) = partie.festin {
-            let s = f.reste as u64;
-            revenu += &format!(" x{} {}:{:02}", f.nourriture().mult, s / 60, s % 60);
+            revenu += &format!(
+                " x{} {}",
+                f.nourriture().mult,
+                crate::jeu::duree_courte(f.reste)
+            );
         }
         let w = largeur_texte(&argent).max(largeur_texte(&revenu) - 4) + 15;
         let (x, y) = (self.bassin.principal.0 + 4, self.bassin.principal.3 - 22);

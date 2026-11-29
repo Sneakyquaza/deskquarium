@@ -31,8 +31,9 @@ pub struct Nourriture {
     pub tailles: (Taille, Taille),
 }
 
-/// Bonus au plus `PLAFOND` fois la durée d'un repas de la nourriture active.
-pub const PLAFOND: f64 = 3.0;
+/// Bonus au plus 30 jours (garde-fou contre un débordement : les repas se cumulent sans
+/// limite en pratique).
+pub const PLAFOND_S: f64 = 30.0 * 86_400.0;
 /// Exemplaires au plus d'une nourriture en réserve.
 pub const MAX_STOCK: u32 = 999;
 /// Un morceau posé sur le sable disparaît après ce temps s'il n'est pas mangé (secondes).
@@ -152,8 +153,8 @@ impl Festin {
 /// Une bouchée de la nourriture `n` (`part` = part du repas entier, 0..1). Règle : un seul
 /// bonus à la fois, celui de la meilleure nourriture ; la valeur (mult − 1) × secondes se
 /// conserve : une nourriture moins bonne prolonge le bonus en cours à proportion, une
-/// meilleure le remplace et reprend le temps restant converti. Jamais plus de `PLAFOND` repas
-/// entiers de la nourriture active (pas d'explosion en empilant).
+/// meilleure le remplace et reprend le temps restant converti. Chaque repas s'ajoute au temps
+/// restant (jamais de multiplicateurs empilés), saturé à `PLAFOND_S`.
 pub fn ajouter(f: Option<Festin>, n: usize, part: f64) -> Option<Festin> {
     let Some(nn) = NOURRITURES.get(n) else {
         return f;
@@ -171,10 +172,9 @@ pub fn ajouter(f: Option<Festin>, n: usize, part: f64) -> Option<Festin> {
             }
         }
     };
-    let plafond = NOURRITURES[niveau].duree * PLAFOND;
     Some(Festin {
         niveau: niveau as u8,
-        reste: reste.min(plafond),
+        reste: reste.min(PLAFOND_S),
     })
 }
 
@@ -304,11 +304,28 @@ mod tests {
         // Premier repas : sa durée.
         let f = ajouter(None, 2, 1.0).unwrap();
         assert_eq!((f.niveau, f.reste), (2, 120.0));
-        // Même nourriture : prolonge, plafonné à 3 repas.
+        // Même nourriture : chaque repas s'ajoute (11 repas = 22 min), multiplicateur inchangé.
         let f = (0..10)
             .try_fold(f, |f, _| ajouter(Some(f), 2, 1.0))
             .unwrap();
-        assert_eq!((f.niveau, f.reste), (2, 360.0));
+        assert_eq!((f.niveau, f.reste), (2, 1320.0));
+        assert_eq!(f.nourriture().mult, 2.0);
+        // Des centaines de repas : plusieurs heures d'avance.
+        let g = (0..300)
+            .try_fold(f, |f, _| ajouter(Some(f), 2, 1.0))
+            .unwrap();
+        assert_eq!((g.niveau, g.reste), (2, 1320.0 + 300.0 * 120.0));
+        // Garde-fou : saturé à 30 jours, sans débordement.
+        let g = ajouter(
+            Some(Festin {
+                niveau: 2,
+                reste: PLAFOND_S - 10.0,
+            }),
+            2,
+            1.0,
+        )
+        .unwrap();
+        assert_eq!(g.reste, PLAFOND_S);
         // Une moins bonne prolonge à proportion de sa valeur : flocons ×1,5 pendant 60 s =
         // 30 s de vers ×2.
         let f = ajouter(
