@@ -956,6 +956,22 @@ impl Partie {
         }
     }
 
+    /// « Tout donner » : toute la réserve de la nourriture `i` mangée d'un coup, sans morceaux
+    /// dans l'aquarium (seuls les repas utiles avant le plafond sont pris). Renvoie leur nombre.
+    pub fn tout_donner(&mut self, i: usize) -> Result<u32, Refus> {
+        let stock = self.nourriture.get(i).copied().ok_or(Refus::Introuvable)?;
+        if stock == 0 {
+            return Err(Refus::PasAssez);
+        }
+        let (festin, utiles) = crate::nourriture::repas(self.festin, i, stock);
+        if utiles == 0 {
+            return Err(Refus::NiveauMax);
+        }
+        self.festin = festin;
+        self.nourriture[i] -= utiles;
+        Ok(utiles)
+    }
+
     /// Un poisson a mangé une bouchée de la nourriture `i` (`part` du repas entier).
     pub fn manger(&mut self, i: usize, part: f64) {
         self.festin = crate::nourriture::ajouter(self.festin, i, part);
@@ -2084,6 +2100,37 @@ mod tests {
             shiny(true),
             shiny(false)
         );
+    }
+
+    #[test]
+    fn nourriture_par_cent_et_tout_donner() {
+        let mut p = Partie::nouvelle(0, 4);
+        // ×100 flocons : 100 × 15 ; pas assez d'argent : rien ne bouge.
+        p.argent = 1499.0;
+        assert_eq!(p.acheter_nourriture(0, 100), Err(Refus::PasAssez));
+        assert_eq!((p.nourriture[0], p.argent), (0, 1499.0));
+        p.argent = 1e6;
+        p.acheter_nourriture(0, 100).unwrap();
+        assert_eq!(p.nourriture[0], 100);
+        assert!((p.argent - (1e6 - 1500.0)).abs() < 1e-9);
+        // Tout donner : 100 repas de flocons d'un coup, réserve vidée, aucun morceau jeté.
+        assert_eq!(p.tout_donner(0), Ok(100));
+        assert_eq!(p.nourriture[0], 0);
+        let f = p.festin.unwrap();
+        assert_eq!((f.niveau, f.reste), (0, 100.0 * 60.0));
+        assert_eq!(p.tout_donner(0), Err(Refus::PasAssez));
+        // Plafond de 30 jours : seuls les repas utiles sont pris, le reste reste en réserve.
+        p.festin = Some(Festin {
+            niveau: 0,
+            reste: PLAFOND_S - 90.0,
+        });
+        p.nourriture[0] = 50;
+        assert_eq!(p.tout_donner(0), Ok(2));
+        assert_eq!(p.nourriture[0], 48);
+        assert_eq!(p.festin.unwrap().reste, PLAFOND_S);
+        assert_eq!(p.tout_donner(0), Err(Refus::NiveauMax));
+        assert_eq!(p.nourriture[0], 48);
+        assert_eq!(p.tout_donner(99), Err(Refus::Introuvable));
     }
 
     #[test]

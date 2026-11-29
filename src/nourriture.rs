@@ -159,7 +159,38 @@ pub fn ajouter(f: Option<Festin>, n: usize, part: f64) -> Option<Festin> {
     let Some(nn) = NOURRITURES.get(n) else {
         return f;
     };
-    let gain = nn.duree * part.clamp(0.0, 1.0);
+    ajouter_s(f, n, nn.duree * part.clamp(0.0, 1.0))
+}
+
+/// « Tout donner » : `nb` repas entiers de la nourriture `n` d'un coup, exactement comme `nb`
+/// appels successifs à `ajouter` (même conversion, même plafond). N'en compte que ce qui sert
+/// avant `PLAFOND_S` : renvoie le bonus et le nombre de repas consommés.
+pub fn repas(f: Option<Festin>, n: usize, nb: u32) -> (Option<Festin>, u32) {
+    let Some(nn) = NOURRITURES.get(n) else {
+        return (f, 0);
+    };
+    // Temps restant et durée d'un repas, comptés dans la nourriture qui gardera le bonus.
+    let (base, par) = match f {
+        None => (0.0, nn.duree),
+        Some(a) => {
+            let k = (a.nourriture().mult - 1.0) / (nn.mult - 1.0);
+            if n > a.niveau as usize {
+                (a.reste * k, nn.duree)
+            } else {
+                (a.reste, nn.duree / k)
+            }
+        }
+    };
+    let utiles = ((PLAFOND_S - base) / par).ceil().clamp(0.0, nb as f64) as u32;
+    if utiles == 0 {
+        return (f, 0);
+    }
+    (ajouter_s(f, n, nn.duree * utiles as f64), utiles)
+}
+
+/// Ajoute `gain` secondes de la nourriture `n` (index valide) au bonus en cours.
+fn ajouter_s(f: Option<Festin>, n: usize, gain: f64) -> Option<Festin> {
+    let nn = &NOURRITURES[n];
     let (niveau, reste) = match f {
         None => (n, gain),
         Some(a) => {
@@ -357,6 +388,52 @@ mod tests {
         assert!((f.reste - 60.0).abs() < 1e-9);
         // Nourriture inconnue : rien ne change.
         assert_eq!(ajouter(None, 99, 1.0), None);
+    }
+
+    #[test]
+    fn tout_donner_egal_n_repas() {
+        // N repas d'un coup = N appels successifs, dans tous les cas (rien, moins bonne,
+        // meilleure).
+        for f in [
+            None,
+            Some(Festin {
+                niveau: 2,
+                reste: 500.0,
+            }),
+        ] {
+            for n in [0, 2, 4] {
+                let (g, utiles) = repas(f, n, 37);
+                assert_eq!(utiles, 37);
+                let h = (0..37).fold(f, |f, _| ajouter(f, n, 1.0)).unwrap();
+                let g = g.unwrap();
+                assert_eq!(g.niveau, h.niveau);
+                assert!(
+                    (g.reste - h.reste).abs() < 1e-6,
+                    "{n} {} {}",
+                    g.reste,
+                    h.reste
+                );
+            }
+        }
+        // Plafond : 999 festins abyssaux = 83 h, sous les 30 jours ; 999 flocons sur un bonus
+        // presque plein : seuls ceux qui servent sont pris.
+        let (g, utiles) = repas(None, 6, 999);
+        assert_eq!((utiles, g.unwrap().reste), (999, 999.0 * 300.0));
+        let presque = Some(Festin {
+            niveau: 0,
+            reste: PLAFOND_S - 150.0,
+        });
+        let (g, utiles) = repas(presque, 0, 999);
+        assert_eq!((utiles, g.unwrap().reste), (3, PLAFOND_S));
+        // Déjà au plafond : rien de consommé, bonus inchangé.
+        let plein = Some(Festin {
+            niveau: 2,
+            reste: PLAFOND_S,
+        });
+        assert_eq!(repas(plein, 0, 10), (plein, 0));
+        // Une meilleure nourriture sert toujours (elle relève le multiplicateur).
+        assert_eq!(repas(plein, 3, 10).1, 10);
+        assert_eq!(repas(None, 99, 10), (None, 0));
     }
 
     #[test]

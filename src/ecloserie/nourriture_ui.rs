@@ -69,6 +69,7 @@ impl Ecloserie {
         };
         let maintenant = ui.input(|i| i.time);
         let mut achat = None;
+        let mut donner = None;
         egui::ScrollArea::vertical().show(ui, |ui| {
             for debut in (0..NOURRITURES.len()).step_by(colonnes) {
                 ui.columns(colonnes, |cols| {
@@ -130,13 +131,18 @@ impl Ecloserie {
                                         .color(ECUME)
                                         .font(titre(12.0)),
                                 );
-                                for n in [1u32, 10] {
+                                // Acheter, puis ×10 et ×100 côte à côte (prix unitaire fixe).
+                                let mut acheter = |ui: &mut Ui, n: u32, w: f32| {
                                     let prix = nn.prix * n as f64;
-                                    let assez = p.argent >= prix && stock + n <= MAX_STOCK;
+                                    let place = stock + n <= MAX_STOCK;
+                                    let assez = p.argent >= prix && place;
                                     let texte = if n == 1 {
                                         trf("Acheter · {}", &[&court(prix)])
                                     } else {
-                                        trf("×10 · {}", &[&court(prix)])
+                                        trf(
+                                            "×{} · {}",
+                                            &[&n.to_string(), &court(prix)],
+                                        )
                                     };
                                     let b = egui::Button::new(
                                         RichText::new(texte)
@@ -148,11 +154,26 @@ impl Ecloserie {
                                         2.0,
                                         if assez { ENCRE } else { BISEAU_SOMBRE },
                                     ))
-                                    .min_size(Vec2::new(ui.available_width(), 30.0));
-                                    if ui.add_enabled(assez, b).clicked() {
+                                    .min_size(Vec2::new(w, 30.0));
+                                    let raison = if place {
+                                        tr("Pas assez d'argent.").to_string()
+                                    } else {
+                                        trf("Réserve pleine ({} au plus).", &[&MAX_STOCK.to_string()])
+                                    };
+                                    if ui
+                                        .add_enabled(assez, b)
+                                        .on_disabled_hover_text(raison)
+                                        .clicked()
+                                    {
                                         achat = Some((i, n));
                                     }
-                                }
+                                };
+                                acheter(ui, 1, ui.available_width());
+                                ui.horizontal(|ui| {
+                                    let w = (ui.available_width() - 8.0) / 2.0;
+                                    acheter(ui, 10, w);
+                                    acheter(ui, 100, w);
+                                });
                                 ui.horizontal(|ui| {
                                     let w = (ui.available_width() - 8.0) / 2.0;
                                     let jeter = egui::Button::new(
@@ -184,6 +205,21 @@ impl Ecloserie {
                                         self.viser = Some((i, std::time::Instant::now()));
                                     }
                                 });
+                                // Toute la réserve d'un coup : bonus de N repas, sans rien
+                                // jeter dans l'aquarium (pas de centaines de morceaux).
+                                let tout = egui::Button::new(
+                                    RichText::new(tr("Tout donner")).font(titre(13.0)),
+                                )
+                                .min_size(Vec2::new(ui.available_width(), 30.0));
+                                if ui
+                                    .add_enabled(stock > 0, tout)
+                                    .on_hover_text(tr(
+                                        "Toute la réserve est mangée d'un coup : le bonus de tous ces repas, sans rien jeter.",
+                                    ))
+                                    .clicked()
+                                {
+                                    donner = Some(i);
+                                }
                             });
                         });
                     }
@@ -196,6 +232,26 @@ impl Ecloserie {
                 Ok(()) => son::jouer(Son::Piece, 1.0),
                 Err(_) => {
                     self.info = Some((tr("Pas assez d'argent.").into(), maintenant));
+                }
+            }
+        }
+        if let Some(i) = donner {
+            match p.tout_donner(i) {
+                Ok(n) => {
+                    son::jouer(Son::Clic, 1.0);
+                    self.info = Some((
+                        trf(
+                            "{} repas donnés · bonus encore {}",
+                            &[&n.to_string(), &duree(p.festin.map_or(0.0, |f| f.reste))],
+                        ),
+                        maintenant,
+                    ));
+                }
+                Err(_) => {
+                    self.info = Some((
+                        tr("Le bonus est déjà au maximum (30 jours).").into(),
+                        maintenant,
+                    ));
                 }
             }
         }
