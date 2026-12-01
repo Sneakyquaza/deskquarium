@@ -28,6 +28,7 @@ pub const AMBRE: usize = 4;
 pub const DORE: usize = 5;
 pub const ARC: usize = 6;
 pub const ECLIPSE: usize = 7;
+pub const AURORE: usize = 8;
 
 /// Sprites des œufs, dans l'ordre de `jeu::OEUFS`. Cosmique et ambre sont composés de leurs
 /// calques (coquille + nébuleuse, ambre + fossile) : c'est ce dessin qui se fêle et éclate.
@@ -52,6 +53,7 @@ pub fn image_oeuf(i: usize) -> &'static Img {
             Img::charger(include_bytes!("../assets/oeufs/dore.png")),
             Img::charger(include_bytes!("../assets/oeufs/arc.png")),
             Img::charger(include_bytes!("../assets/oeufs/eclipse.png")),
+            Img::charger(include_bytes!("../assets/oeufs/aurore.png")),
         ];
         for i in [COSMIQUE, AMBRE] {
             let c = if i == COSMIQUE {
@@ -304,6 +306,7 @@ fn peindre_oeuf(
     let balaye = match i {
         LAGON => Some((temps * 0.35).rem_euclid(1.6) * 2.0 - 0.6),
         DORE => Some((temps * 0.6).rem_euclid(1.4) * 2.0 - 0.6),
+        AURORE => Some((temps * 0.28).rem_euclid(1.8) * 2.0 - 0.6),
         _ => None,
     };
     for y in 0..hh {
@@ -385,6 +388,42 @@ fn peindre_oeuf(
                     // Fissures de lave qui battent.
                     let k = 0.5 + 0.5 * (temps * 1.4 + sy as f32 * 0.05).sin();
                     c = melange(c, [255, 240, 180], 0.55 * k);
+                }
+                AURORE => {
+                    // Ciel intérieur seulement (le givre du bord et du bas garde sa couleur).
+                    let dedans = (img.h / 6..img.h * 4 / 5).contains(&sy)
+                        && [(5, 0), (-5, 0), (0, 5), (0, -5)].iter().all(|(dx, dy)| {
+                            let (u, v) = (x + dx, sy + dy);
+                            u >= 0 && v >= 0 && u < img.l && v < img.h && img.px(u, v)[3] > 0
+                        });
+                    if dedans && s > 0.6 && (0.22..0.75).contains(&h) {
+                        // Voiles de l'aurore : la teinte ondule (vert → cyan → violet → rose)
+                        // en vagues lentes qui traversent l'œuf, une lueur monte le long des
+                        // voiles.
+                        let k = (temps * 0.55 + x as f32 * 0.11 - sy as f32 * 0.035).sin();
+                        let d = 0.05 * (temps * 1.3 + sy as f32 * 0.09).sin()
+                            + 0.22 * (k - 0.25).max(0.0);
+                        let onde = (sy as f32 * 0.32 + temps * 2.6 + x as f32 * 0.18).sin();
+                        let vv = if vv > 0.45 && onde > 0.8 {
+                            (vv + 0.18).min(1.0)
+                        } else {
+                            vv
+                        };
+                        c = hsv(h + d, s, vv);
+                    } else if s < 0.25 && vv > 0.85 {
+                        // Étoiles : un pixel blanc entouré de nuit, qui scintille.
+                        let nuit = |dx: i32| {
+                            let u = x + dx;
+                            (0..img.l).contains(&u) && {
+                                let q = img.px(u, sy);
+                                q[3] > 0 && rgb_hsv([q[0], q[1], q[2]]).2 < 0.6
+                            }
+                        };
+                        if nuit(-1) && nuit(1) {
+                            let k = (temps * 3.1 + bruit(x, sy, 9) * TAU).sin();
+                            c = melange(c, [0x10, 0x30, 0x70], (-k).max(0.0) * 0.8);
+                        }
+                    }
                 }
                 _ => {}
             }

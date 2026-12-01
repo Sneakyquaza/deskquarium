@@ -293,7 +293,12 @@ mod tests {
         );
         let n = 24;
         for i in 0..n {
-            let r = crate::jeu::Rarete::TOUTES[i % 8];
+            // Les 8 raretés du lot 1 (sans Préhistorique, ajoutée au lot 3).
+            let r = crate::jeu::Rarete::TOUTES
+                .iter()
+                .filter(|r| **r != crate::jeu::Rarete::Prehistorique)
+                .nth(i % 8)
+                .unwrap();
             json += &format!(
                 r#"{}{{"id":{},"graine":{},"rarete":"{r:?}","taille":1.1,"niveau":3,"actif":{},"oeuf":2}}"#,
                 if i == 0 { "" } else { "," },
@@ -319,9 +324,10 @@ mod tests {
         }
         assert_eq!(q.vus.values().sum::<u64>(), n as u64);
         // Version 3 : l'œuf d'ambre et la rareté Préhistorique s'ajoutent à zéro (v0.10 : et
-        // les trois œufs exceptionnels).
-        assert_eq!(q.oeufs_ouverts, vec![10, 5, 2, 1, 0, 0, 0, 0]);
-        assert_eq!(q.eclos, vec![3, 3, 3, 3, 3, 3, 3, 3, 0]);
+        // les trois œufs exceptionnels ; v0.22 : l'œuf d'aurore, et Préhistorique rangée
+        // avant Céleste).
+        assert_eq!(q.oeufs_ouverts, vec![10, 5, 2, 1, 0, 0, 0, 0, 0]);
+        assert_eq!(q.eclos, vec![3, 3, 3, 3, 3, 3, 0, 3, 3]);
         assert_eq!(q.prix_oeuf(4), crate::jeu::OEUFS[4].prix);
         // Déterministe et stable : relire puis réécrire ne change rien.
         ecrire(&d, &q).unwrap();
@@ -454,6 +460,58 @@ mod tests {
         let (r, _) = charger(&d);
         assert_eq!(r.decor_pose, q.decor_pose);
         assert_eq!(r.decor_achete, q.decor_achete);
+    }
+
+    #[test]
+    fn sauvegarde_v021_prehistorique_entre_mythique_et_celeste() {
+        // v0.21 (version 8) : Préhistorique au-dessus d'Irréel (index 8), 8 œufs.
+        let d = dossier_test("v021");
+        let json = |auto: u8| {
+            format!(
+                r#"{{"version":8,"argent":5.0,"total_gagne":5.0,"horodatage":1700000000,
+                "prochain_id":5,"alea":9,"poissons":[
+                {{"id":1,"graine":11,"rarete":"Prehistorique","taille":1.0,"niveau":1,"actif":true,"oeuf":4,"espece":"megalodon","variante":0}},
+                {{"id":2,"graine":12,"rarete":"Celeste","taille":1.0,"niveau":1,"actif":true,"oeuf":4,"espece":"baleine_stellaire","variante":0}},
+                {{"id":3,"graine":13,"rarete":"Irreel","taille":1.0,"niveau":1,"actif":true,"oeuf":4,"espece":"kraken","variante":0}},
+                {{"id":4,"graine":14,"rarete":"Mythique","taille":1.0,"niveau":1,"actif":false,"oeuf":3,"espece":"coelacanthe","variante":0}}],
+                "oeufs_ouverts":[1,2,3,4,5,6,7,8],"eclos":[1,2,3,4,5,6,7,8,9],
+                "pitie":[0,1,2,3,0,5,6,7],"vus":{{"megalodon":1}},
+                "reglages":{{"auto_rarete":{auto}}}}}"#
+            )
+        };
+        // Rareté de l'ouverture auto : (index v0.21, index v0.22) ; Céleste+ reste Céleste+.
+        for (avant, apres) in [(8, 6), (6, 7), (7, 8), (5, 5), (4, 4)] {
+            std::fs::write(fichier(&d), json(avant)).unwrap();
+            let (q, msg) = charger(&d);
+            assert!(msg.is_none(), "{msg:?}");
+            assert_eq!(q.version, crate::jeu::VERSION);
+            assert_eq!(q.reglages.auto_rarete, apres, "auto {avant}");
+            use crate::jeu::Rarete as R;
+            let r: Vec<R> = q.poissons.iter().map(|f| f.rarete).collect();
+            assert_eq!(r, [R::Prehistorique, R::Celeste, R::Irreel, R::Mythique]);
+            let e: Vec<&str> = q.poissons.iter().map(|f| f.espece.as_str()).collect();
+            assert_eq!(
+                e,
+                ["megalodon", "baleine_stellaire", "kraken", "coelacanthe"]
+            );
+            // Mythique < Préhistorique < Céleste < Irréel, revenu compris.
+            assert!(r[3] < r[0] && r[0] < r[1] && r[1] < r[2]);
+            let rev: Vec<f64> = q.poissons.iter().map(|f| f.revenu()).collect();
+            assert!(
+                rev[3] < rev[0] && rev[0] < rev[1] && rev[1] < rev[2],
+                "{rev:?}"
+            );
+            // Compteurs par rareté remis dans le nouvel ordre ; œufs et pitié complétés.
+            assert_eq!(q.eclos, vec![1, 2, 3, 4, 5, 6, 9, 7, 8]);
+            assert_eq!(q.eclos[R::Prehistorique.index()], 9);
+            assert_eq!(q.oeufs_ouverts, vec![1, 2, 3, 4, 5, 6, 7, 8, 0]);
+            assert_eq!(q.pitie, vec![0, 1, 2, 3, 0, 5, 6, 7, 0]);
+            // Aller-retour : déjà au format 9, rien n'est permuté une 2e fois.
+            ecrire(&d, &q).unwrap();
+            let (r2, _) = charger(&d);
+            assert_eq!(r2.eclos, q.eclos);
+            assert_eq!(r2.reglages.auto_rarete, apres);
+        }
     }
 
     #[test]

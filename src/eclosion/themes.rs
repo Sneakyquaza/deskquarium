@@ -35,6 +35,55 @@ fn nuit(t: &mut Toile, c: Rgb, k: f32, lumiere: Option<((i32, i32), f32)>) {
     }
 }
 
+/// Voiles d'aurore (pixels monde) : trois rideaux qui ondulent, verts en bas, cyan puis
+/// violets vers le haut, en trois paliers de lumière tramés (jamais de dégradé lisse).
+/// `force` 0..1 : apparition ; `plonge` 0..1 : les voiles se resserrent et descendent vers
+/// l'œuf (`cx`, `cy` : centre de l'œuf en pixels monde).
+fn voiles(scene: &mut Toile, t: f32, force: f32, plonge: f32, (cx, cy): (i32, i32)) {
+    if force <= 0.0 {
+        return;
+    }
+    for x in 0..L {
+        let xf = x as f32;
+        // Intensité de la colonne : le plus fort des trois rideaux.
+        let mut i = 0.0f32;
+        for (k, (f, v, ph)) in [(0.07, 0.6, 0.0), (0.11, -0.9, 2.1), (0.045, 0.4, 4.0)]
+            .into_iter()
+            .enumerate()
+        {
+            let pli = (xf * 0.021 + t * 0.3 + k as f32).sin() * 1.6;
+            i = i.max((xf * f + t * v + ph + pli).sin());
+        }
+        if i < 0.05 {
+            continue;
+        }
+        // Stries verticales des voiles (rayons qui scintillent doucement).
+        let ib = (i - 0.05) / 0.95;
+        let i = ib * (0.8 + 0.2 * (xf * 0.9 + t * 1.5).sin());
+        // Bas du voile qui ondule ; il descend vers l'œuf quand les voiles plongent.
+        let bas = 38.0 + 8.0 * (xf * 0.05 + t * 0.7).sin();
+        let bas = bas + plonge * (cy as f32 - 6.0 - bas);
+        let haut = bas - 16.0 - 22.0 * ib;
+        let xd = cx + ((x - cx) as f32 * (1.0 - 0.8 * plonge)).round() as i32;
+        for y in haut.floor() as i32..bas as i32 {
+            let f = ((bas - y as f32) / (bas - haut)).clamp(0.0, 1.0);
+            let k = force * i * (1.0 - f).powf(0.7);
+            let palier = (k * 3.0 + crate::toile::bayer(x, y) * 0.6 - 0.3)
+                .floor()
+                .clamp(0.0, 3.0);
+            if palier <= 0.0 {
+                continue;
+            }
+            let col = if y == bas as i32 - 1 {
+                [0xc8, 0xff, 0xe0]
+            } else {
+                hsv(0.38 + 0.4 * f.powf(1.3), 0.85, 1.0)
+            };
+            scene.eclairer(xd, y, col, (palier * 70.0) as u8);
+        }
+    }
+}
+
 impl Eclosion {
     /// Centre de l'œuf dans la scène (pixels fins).
     fn centre_oeuf(&self) -> (i32, i32) {
@@ -123,6 +172,7 @@ impl Eclosion {
             LAGON => self.scene_lagon(scene, t, u, couleur, tremble),
             RIVIERE => self.scene_riviere(scene, t, u, fort),
             DORE => self.scene_dore(scene, t, u, couleur, tremble, fort),
+            AURORE => self.scene_aurore(scene, t, u, couleur, tremble, fort),
             _ => self.scene_arc(scene, t, u, couleur, tremble),
         }
         // Raretés hautes : la couleur du palier balaie l'écran.
@@ -702,6 +752,62 @@ impl Eclosion {
         }
     }
 
+    /// Aurore : la nuit polaire tombe, les étoiles s'allument, des voiles d'aurore ondulent
+    /// au-dessus de l'œuf puis plongent vers lui ; il s'illumine de vert, puis l'éclair.
+    fn scene_aurore(
+        &mut self,
+        scene: &mut Toile,
+        t: f32,
+        u: f32,
+        couleur: Rgb,
+        tremble: f32,
+        fort: bool,
+    ) {
+        if self.une_fois(32) {
+            self.son(Son::Prisme, 0.8);
+        }
+        if u > 0.6 && self.une_fois(33) {
+            self.son(Son::Prisme, 1.15);
+        }
+        calques::assombrir(scene, [0x02, 0x08, 0x1c], lisse(0.0, 0.3, u) * 0.9);
+        let mut a = Alea(self.id ^ 0xa0e);
+        for _ in 0..if fort { 60 } else { 40 } {
+            let (x, y) = (a.n(L as u32) as i32, a.n((HT * 2 / 3) as u32) as i32);
+            let k = (t * 2.5 + a.f() * TAU).sin();
+            let al = lisse(0.05, 0.3, u) * (150.0 + 100.0 * k);
+            scene.eclairer(x, y, [0xe8, 0xf4, 0xff], al.max(0.0) as u8);
+        }
+        let (cx, cy) = self.centre_oeuf();
+        voiles(
+            scene,
+            t,
+            lisse(0.08, 0.4, u) * if fort { 1.0 } else { 0.85 },
+            lisse(0.6, 0.95, u),
+            (cx / 2, cy / 2),
+        );
+        let e = 2.0 - 0.3 * lisse(0.0, 0.2, u);
+        self.oeuf_reduit(scene, t, e, couleur, tremble);
+        let v = lisse(0.55, 1.0, u);
+        calques::halo(
+            scene,
+            (cx, cy),
+            30.0 + 110.0 * v,
+            [0x60, 0xff, 0xc0],
+            0.2 + 0.6 * v,
+            2,
+        );
+        if u > 0.92 {
+            calques::halo(
+                scene,
+                (cx, cy),
+                30.0 + 600.0 * (u - 0.92),
+                [255, 255, 255],
+                1.0,
+                2,
+            );
+        }
+    }
+
     /// À l'éclatement : ce que la scène de l'œuf projette (pièces, gouttes, eau, étoiles).
     pub(super) fn eclat_theme(&mut self, (cx, cy): (f32, f32)) {
         let c = calques();
@@ -745,6 +851,11 @@ impl Eclosion {
             }
             ABYSSES => self.gerbe((cx, cy), 50, [0x70, 0xff, 0xe0], 120.0),
             ECLIPSE => self.gerbe((cx, cy), 60, [0xff, 0xc8, 0x50], 180.0),
+            AURORE => {
+                self.gerbe((cx, cy), 40, [0x70, 0xff, 0xb0], 180.0);
+                self.gerbe((cx, cy), 25, [0x80, 0xe8, 0xff], 150.0);
+                self.gerbe((cx, cy), 20, [0xc0, 0x90, 0xff], 130.0);
+            }
             _ => {
                 for k in 0..7 {
                     self.gerbe((cx, cy), 8, hsv(k as f32 / 7.0, 0.6, 1.0), 170.0);
@@ -849,6 +960,15 @@ impl Eclosion {
                         scene.eclairer(x.round() as i32, y.round() as i32, [0xc0, 0xf0, 0xff], a);
                     }
                 }
+            }
+            AURORE => {
+                // La nuit polaire s'éclaircit un peu ; les voiles ondulent derrière.
+                calques::assombrir(
+                    scene,
+                    [0x02, 0x08, 0x1c],
+                    0.85 * (1.0 - 0.4 * lisse(0.8, 2.0, apres)),
+                );
+                voiles(scene, apres + 3.0, 0.8, 0.0, (cx / 2, cy / 2));
             }
             DORE => {
                 // Rayons d'or chauds qui tournent sur fond sombre.

@@ -21,10 +21,12 @@ pub enum Rarete {
     Epique,
     Legendaire,
     Mythique,
+    /// Lot 3 : créatures disparues (œuf d'ambre, Éclipse). v0.22 : entre Mythique et Céleste
+    /// (au-dessus d'Irréel avant) ; les sauvegardes stockent le NOM (serde), `migrer` remet
+    /// dans l'ordre les listes rangées par index (`eclos`, `auto_rarete`).
+    Prehistorique,
     Celeste,
     Irreel,
-    /// Lot 3 : créatures disparues, seulement dans l'œuf d'ambre (au-dessus d'Irréel).
-    Prehistorique,
 }
 
 impl Rarete {
@@ -35,9 +37,9 @@ impl Rarete {
         Rarete::Epique,
         Rarete::Legendaire,
         Rarete::Mythique,
+        Rarete::Prehistorique,
         Rarete::Celeste,
         Rarete::Irreel,
-        Rarete::Prehistorique,
     ];
 
     pub fn index(self) -> usize {
@@ -57,9 +59,9 @@ impl Rarete {
             "Épique",
             "Légendaire",
             "Mythique",
+            "Préhistorique",
             "Céleste",
             "Irréel",
-            "Préhistorique",
         ][self.index()]
     }
 
@@ -72,16 +74,16 @@ impl Rarete {
             [0xb8, 0x6c, 0xff],
             [0xff, 0xc8, 0x45],
             [0xff, 0x52, 0x6e],
+            [0xe8, 0x9a, 0x3a],
             [0x72, 0xf2, 0xe6],
             [0xff, 0x8c, 0xf0],
-            [0xe8, 0x9a, 0x3a],
         ][self.index()]
     }
 
     /// Revenu par seconde d'un poisson de taille 1 au niveau 1.
     pub fn revenu_base(self) -> f64 {
         [
-            1.0, 4.0, 16.0, 70.0, 320.0, 1_500.0, 7_500.0, 40_000.0, 220_000.0,
+            1.0, 4.0, 16.0, 70.0, 320.0, 1_500.0, 3_400.0, 7_500.0, 40_000.0,
         ][self.index()]
     }
 }
@@ -128,7 +130,7 @@ const H: u64 = 3600;
 /// Chance qu'un œuf ordinaire acheté devienne un œuf doré (meilleures chances, v0.10).
 pub const CHANCE_OEUF_DORE: f64 = 0.03;
 
-pub const OEUFS: [Oeuf; 8] = [
+pub const OEUFS: [Oeuf; 9] = [
     Oeuf {
         nom: "Œuf de rivière",
         description: "Pondu entre deux galets. Souvent des poissons communs.",
@@ -166,7 +168,7 @@ pub const OEUFS: [Oeuf; 8] = [
         nom: "Œuf cosmique",
         description: "Tombé du ciel une nuit d'étoiles, encore tiède.",
         prix: 500_000_000.0,
-        chances: [0.0, 0.0, 22.0, 36.0, 26.0, 11.0, 4.5, 0.5, 0.0],
+        chances: [0.0, 0.0, 22.0, 36.0, 26.0, 11.0, 0.0, 4.5, 0.5],
         coquille: [[0x30, 0x1c, 0x58], [0xff, 0xe8, 0x9c]],
         bonus_shiny: 1.0,
         bonus_modif: 1.0,
@@ -177,7 +179,7 @@ pub const OEUFS: [Oeuf; 8] = [
         nom: "Œuf d'ambre",
         description: "Pris dans l'ambre depuis des millions d'années. Quelque chose bouge dedans.",
         prix: 30_000_000_000.0,
-        chances: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 12.0, 8.0, 80.0],
+        chances: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 80.0, 12.0, 8.0],
         coquille: [[0xe8, 0x9a, 0x3a], [0x7a, 0x46, 0x1c]],
         bonus_shiny: 1.0,
         bonus_modif: 1.0,
@@ -200,7 +202,7 @@ pub const OEUFS: [Oeuf; 8] = [
         nom: "Œuf arc-en-ciel",
         description: "Deux heures toutes les huit heures. Modificateurs ×8, shiny ×2.",
         prix: 50_000_000.0,
-        chances: [0.0, 10.0, 30.0, 32.0, 18.0, 8.0, 2.0, 0.0, 0.0],
+        chances: [0.0, 10.0, 30.0, 32.0, 18.0, 8.0, 0.0, 2.0, 0.0],
         coquille: [[0xff, 0x9c, 0xd8], [0x7c, 0xe0, 0xff]],
         bonus_shiny: 2.0,
         bonus_modif: 8.0,
@@ -211,11 +213,24 @@ pub const OEUFS: [Oeuf; 8] = [
         nom: "Œuf de l'Éclipse",
         description: "Une heure par jour, à la nuit tombée. Créatures mythiques, shiny ×10.",
         prix: 5_000_000_000.0,
-        chances: [0.0, 0.0, 0.0, 10.0, 30.0, 30.0, 20.0, 8.0, 2.0],
+        chances: [0.0, 0.0, 0.0, 10.0, 30.0, 30.0, 2.0, 20.0, 8.0],
         coquille: [[0x20, 0x18, 0x28], [0xff, 0xc0, 0x40]],
         bonus_shiny: 10.0,
         bonus_modif: 3.0,
         dispo: Some((24 * H, 22 * H, H)),
+        pitie: Some((Rarete::Irreel, 20)),
+    },
+    // v0.22 : au-dessus de l'ambre, les meilleures chances de Céleste et d'Irréel (ajouté à la
+    // FIN : les index d'œufs des sauvegardes restent valables).
+    Oeuf {
+        nom: "Œuf d'aurore",
+        description: "Né sous une aurore polaire, il en garde les lueurs. Céleste et Irréel bien plus souvent.",
+        prix: 100_000_000_000.0,
+        chances: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 45.0, 35.0, 20.0],
+        coquille: [[0xc0, 0xe8, 0xff], [0x40, 0xf0, 0x90]],
+        bonus_shiny: 1.0,
+        bonus_modif: 1.0,
+        dispo: None,
         pitie: Some((Rarete::Irreel, 20)),
     },
 ];
@@ -611,8 +626,9 @@ pub struct Pose {
 
 /// Version du format de sauvegarde (2 = espèces, 3 = rareté Préhistorique et œuf d'ambre,
 /// 4 = shiny, modificateurs et index, 5 = décor à thème et objets de décor, 6 = pitié,
-/// 7 = 24 images/s, 8 = nourriture et bonus du repas).
-pub const VERSION: u32 = 8;
+/// 7 = 24 images/s, 8 = nourriture et bonus du repas, 9 = Préhistorique entre Mythique et
+/// Céleste).
+pub const VERSION: u32 = 9;
 /// Exemplaires au plus d'un même objet de décor.
 pub const MAX_EXEMPLAIRES: u32 = 8;
 
@@ -767,6 +783,17 @@ impl Partie {
             .resize(OEUFS.len().max(self.oeufs_ouverts.len()), 0);
         self.eclos
             .resize(Rarete::TOUTES.len().max(self.eclos.len()), 0);
+        // Version 9 (v0.22) : Préhistorique passe entre Mythique et Céleste (index 8 → 6) ; les
+        // poissons gardent leur rareté (sauvée par son nom), les listes par index suivent.
+        if self.version < 9 {
+            self.eclos[6..9].rotate_right(1);
+            self.reglages.auto_rarete = match self.reglages.auto_rarete {
+                6 => 7,
+                7 => 8,
+                8 => 6,
+                r => r,
+            };
+        }
         // Version 6 : compteurs de pitié (anciennes sauvegardes : tout à zéro).
         self.pitie.resize(OEUFS.len().max(self.pitie.len()), 0);
         let mut ajout = false;
@@ -1338,6 +1365,7 @@ pub fn simuler(heures: f64, graine: u64) -> Vec<Jalon> {
     let mut vu_oeuf = [false; OEUFS.len()];
     let mut vu_rarete = [false; Rarete::TOUTES.len()];
     vu_rarete[0] = true;
+    let mut poissodex = false;
     let mut paliers_revenu = [10.0, 100.0, 1e3, 1e4, 1e5, 1e6, 1e7, 1e8]
         .into_iter()
         .peekable();
@@ -1399,6 +1427,15 @@ pub fn simuler(heures: f64, graine: u64) -> Vec<Jalon> {
                 });
             }
             let nouveau = p.poissons.iter().find(|f| f.id == id).unwrap().clone();
+            // v0.22 : fin de la collection (toutes les espèces écloses au moins une fois).
+            let (vues, toutes) = p.completion_index(0);
+            if vues == toutes && !poissodex {
+                poissodex = true;
+                jalons.push(Jalon {
+                    temps_s: t,
+                    texte: format!("index Normal complet ({toutes} espèces)"),
+                });
+            }
             if !vu_rarete[nouveau.rarete.index()] {
                 vu_rarete[nouveau.rarete.index()] = true;
                 jalons.push(Jalon {
@@ -2064,7 +2101,7 @@ mod tests {
         }
         assert_eq!(n[..5].iter().sum::<u32>(), 0);
         assert!((n[5] as f64 / 1000.0 - 68.75).abs() < 0.8, "{n:?}");
-        assert!((n[7] as f64 / 1000.0 - 3.125).abs() < 0.4, "{n:?}");
+        assert!((n[8] as f64 / 1000.0 - 3.125).abs() < 0.4, "{n:?}");
     }
 
     #[test]

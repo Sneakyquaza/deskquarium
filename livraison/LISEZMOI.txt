@@ -96,7 +96,7 @@ JOUER
 - Plusieurs écrans : l'aquarium couvre tous les écrans (disposition lue dans Windows), chaque
   écran garde son fond d'écran et les poissons passent d'un écran à l'autre.
   Avec l'argent, ouvre des œufs dans l'Écloserie : 5 œufs, 9 raretés
-  (Commun, Peu commun, Rare, Épique, Légendaire, Mythique, Céleste, Irréel, Préhistorique).
+  (Commun, Peu commun, Rare, Épique, Légendaire, Mythique, Préhistorique, Céleste, Irréel).
 - 61 espèces à collectionner, en pixel art détaillé et animé (poisson-clown, hippocampe, crabe,
   méduse, raie manta, requins, orque, baleine à bosse… jusqu'au kraken, au léviathan, au
   monstre du Loch Ness et à Jörmungandr), chacune avec plusieurs variantes de couleur.

@@ -50,4 +50,5 @@ ambre oeuf_ambre_a
 dore oeuf_dore_a
 arc oeuf_arc_a
 eclipse oeuf_eclipse_a
+aurore v22/oeuf_aurore_e
 LISTE

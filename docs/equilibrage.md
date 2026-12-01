@@ -14,9 +14,9 @@ Toutes les valeurs sont dans `src/jeu.rs`. Méthode « tableur d'abord » (skill
 | Épique | 70 | violet #b86cff |
 | Légendaire | 320 | or #ffc845 |
 | Mythique | 1 500 | rouge #ff526e |
+| Préhistorique (lot 3 ; v0.22 : entre Mythique et Céleste) | 3 400 (220 000 avant la v0.22) | ambre #e89a3a + sédiments qui coulent |
 | Céleste | 7 500 | turquoise #72f2e6 |
 | Irréel | 40 000 | rose + arc-en-ciel animé |
-| Préhistorique (lot 3) | 220 000 | ambre #e89a3a + sédiments qui coulent |
 
 Rapport ≈ ×4,5 par rareté (exponentielle douce). Taille : 0,6 à 1,5, tirée `0,6 + 0,9·u^1,5` (les petits sont plus fréquents, moyenne ≈ 0,96).
 
@@ -140,7 +140,8 @@ Malchance limitée, par œuf : un compteur (`Partie.pitie`, sauvegarde v6) compt
 | Ambre | — | | | | |
 | Doré | Légendaire+ | 10 % | 20 | 11,4 % | 13,5 % |
 | Arc-en-ciel | Mythique+ | 10 % | 20 | 11,4 % | 13,5 % |
-| Éclipse | Irréel+ | 10 % | 20 | 11,4 % | 13,5 % |
+| Éclipse | Irréel (v0.22 : Préhistorique n'en fait plus partie) | 8 % | 20 | 9,9 % | 20,5 % |
+| Aurore (v0.22) | Irréel | 20 % | 20 | 20,2 % | 1,4 % |
 
 (Taux réel = 1 / durée moyenne d'une série = p / (1 − (1 − p)^N).) La rivière est volontairement généreuse : l'Épique du 40e œuf (≈ 2 000 de prix) est la première vraie surprise de la partie. Ailleurs la pitié ne change presque rien en moyenne, elle coupe seulement les très mauvaises séries.
 
@@ -176,3 +177,25 @@ Sept nourritures achetées dans l'Écloserie (onglet Nourriture, réserve de 999
 - Un seul bonus à la fois (`nourriture::ajouter`) : la valeur (mult − 1) × secondes se conserve. Meilleure nourriture : elle remplace, le reste de l'ancienne converti ; moins bonne : prolonge à proportion (60 s de flocons = 30 s de vers). Chaque repas s'ajoute au temps restant (v0.19 : plus de plafond de 3 repas ; garde-fou 30 jours). Pas de multiplicateurs empilés.
 - Chaque bouchée donne sa part du repas (1 / (morceaux × bouchées)) : il faut que les poissons mangent tout. Un morceau resté 25 s sur le sable disparaît.
 - Le bonus s'use en temps réel, compte aussi hors ligne pour le temps qui lui restait ; la chance multiplie les bonus shiny et modificateur de l'œuf (`acheter_oeuf_a`). Sauvegarde version 8 (`nourriture`, `festin`, vides dans les anciennes).
+
+## v0.22 : Préhistorique entre Mythique et Céleste, œuf d'aurore
+
+Retour joueur (01/12) : avec l'œuf d'ambre il avait presque tous les Préhistoriques sans un seul Céleste ni Irréel, et la partie se finissait trop vite. Nouvel ordre : **Mythique < Préhistorique < Céleste < Irréel** (comparaisons, Poissodex, ouverture auto « X ou mieux », pitié, meilleur de deux de l'œuf doré, tri, jingles).
+
+- Préhistorique : revenu de base **3 400/s** (220 000 avant ; ×2,27 au-dessus de Mythique, ×2,2 sous Céleste). Les Préhistoriques déjà possédés rapportent moins (voulu).
+- Œuf d'ambre inchangé : 30 Md, 80 % Préhistorique, 12 % Céleste, 8 % Irréel ; gain moyen ≈ 6 800/s par œuf (au lieu de ≈ 180 k).
+- **Œuf d'aurore** (nouveau, ajouté en dernier dans `OEUFS`) : **100 Md** (1e11), **45 % Préhistorique, 35 % Céleste, 20 % Irréel**, pitié **Irréel garanti en 20 œufs** (taux réel ≈ 20,2 %, séries qui vont au bout 1,4 %). Gain moyen ≈ 12 000/s par œuf : moins rentable que l'ambre neuf, meilleur dès le ~5e œuf d'ambre (pente du prix) ; c'est l'œuf de la chasse aux Irréels.
+- Sauvegarde version 9 : les poissons gardent leur rareté (sauvée par son nom) ; `eclos` (par index de rareté) et `auto_rarete` sont remis dans le nouvel ordre par `migrer` (test `sauvegarde_v021_prehistorique_entre_mythique_et_celeste`).
+
+Simulation (joueur glouton, n'économise pas plus d'un jour ; 600 h, mêmes 3 parties) :
+
+| Jalon | v0.21 (1 / 2 / 3) | v0.22 (1 / 2 / 3) |
+|---|---|---|
+| 1er Céleste | 3 j 18 h / 5 j 19 h / 5 j 13 h | identique |
+| 1er œuf d'ambre | 12 j 9 h / 13 j 19 h / 16 j 2 h | identique |
+| 1er Irréel | 18 j 22 h / 14 j 21 h / 20 j 2 h | 17 j 23 h / 16 j 21 h / — |
+| 1er œuf d'aurore | — | — / 22 j 12 h / — |
+| Fin (25 j) | 47,1 / 54 / 59,8 M/s | 480 / 797 / 314 k/s |
+| Index Normal (25 j) | 53 / 52 / 52 sur 61 | 43 / 44 / 41 sur 61 |
+
+Même simulation prolongée à 4 000 h (166 j, lancée à la main) : 1er œuf d'aurore à 26 j / 22 j 12 h / 47 j 19 h ; revenu final 1,2 / 2,4 M/s / 679 k/s ; index Normal 50 / 55 / 47 sur 61, jamais complet (Jörmungandr, poids 0,35, et les derniers Irréels). Lecture : les jalons jusqu'à l'ambre ne changent pas ; ensuite la partie ne s'emballe plus (avant : ×100 du revenu dans les jours suivant le 1er ambre), Irréel et l'index Normal deviennent la chasse de plusieurs mois. Le joueur glouton plafonne parce qu'il n'économise jamais plus d'un jour ; un vrai joueur (gains hors ligne, économies) ira plus vite. Leviers si c'est trop long : prix de l'aurore (1e11), part d'Irréel de l'aurore (20 %), revenu Préhistorique.

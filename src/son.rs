@@ -70,9 +70,10 @@ static FICHIERS: [&[u8]; 37] = sons![
     "jingle3",
     "jingle4",
     "jingle5",
+    // v0.22 : Préhistorique (jingle8, tambours) rangée entre Mythique et Céleste.
+    "jingle8",
     "jingle6",
     "jingle7",
-    "jingle8",
     "shiny",
     "modif",
     "piece",
