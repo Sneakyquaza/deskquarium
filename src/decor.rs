@@ -403,7 +403,7 @@ pub fn ombre(t: &mut Toile, cx: i32, l: i32, sol: &[i32]) {
 
 /// Algue qui ondule : chaque ligne décalée d'une vague qui grandit vers le haut (le pied ne
 /// bouge pas), `base` = bas de l'algue en pixels fins. Seules les `visible` lignes du haut
-/// sortent du sable (algues de hauteurs variées sans réduire le dessin).
+/// du dessin sortent du sable (algues de hauteurs variées sans réduire le dessin).
 #[allow(clippy::too_many_arguments)]
 pub fn algue(
     t: &mut Toile,
@@ -420,15 +420,16 @@ pub fn algue(
     let h = visible.clamp(1, img.h) as f32;
     // Algue lumineuse : ses pixels vifs pulsent et rayonnent un peu.
     let pouls = 0.5 + 0.5 * (temps * 1.9 + phase).sin();
-    let debut = img.h - visible.clamp(1, img.h);
-    for y in debut..img.h {
-        let f = (img.h - 1 - y) as f32 / h;
+    // Le haut du dessin (feuille et bout de tige) reste entier ; le pied s'enfonce dans le sable.
+    let vis = visible.clamp(1, img.h);
+    for y in 0..vis {
+        let f = (vis - 1 - y) as f32 / h;
         let dx =
             ((temps * 0.9 + phase + y as f32 * 0.045).sin() * 7.0 * f.powf(1.5)).round() as i32;
         for x in 0..img.l {
             let p = img.px(if miroir { img.l - 1 - x } else { x }, y);
             if p[3] > 0 {
-                let (xx, yy) = (cx - img.l / 2 + x + dx, base - img.h + y);
+                let (xx, yy) = (cx - img.l / 2 + x + dx, base - vis + y);
                 if !sous_le_sable(sol, xx, yy) {
                     t.poser_fin(xx, yy, dans_l_eau(p, eau.0, eau.1), 255);
                     if lueur {
