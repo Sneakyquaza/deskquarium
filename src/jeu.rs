@@ -431,22 +431,20 @@ impl Poisson {
     }
 
     pub fn revenu(&self) -> f64 {
-        self.rarete.revenu_base()
-            * self.taille as f64
-            * multiplicateur_niveau(self.niveau)
-            * self.forme().multiplicateur()
+        self.revenu_potentiel() * multiplicateur_niveau(self.niveau)
+    }
+
+    /// Revenu au niveau 1 (rareté × taille × forme) : le potentiel du poisson, quel que soit
+    /// ce qu'il a déjà été nourri.
+    pub fn revenu_potentiel(&self) -> f64 {
+        self.rarete.revenu_base() * self.taille as f64 * self.forme().multiplicateur()
     }
 
     /// Prix pour passer au niveau suivant (`None` au niveau max) : 120 s × 1,9^(n−1) du revenu
     /// de base (shiny et modificateur compris : un niveau se rentabilise pareil).
     pub fn cout_nourrir(&self) -> Option<f64> {
-        (self.niveau < NIVEAU_MAX).then(|| {
-            self.rarete.revenu_base()
-                * self.taille as f64
-                * self.forme().multiplicateur()
-                * 120.0
-                * 1.9f64.powi(self.niveau as i32 - 1)
-        })
+        (self.niveau < NIVEAU_MAX)
+            .then(|| self.revenu_potentiel() * 120.0 * 1.9f64.powi(self.niveau as i32 - 1))
     }
 
     /// Argent rendu quand on relâche le poisson (20 s de son revenu).
@@ -711,14 +709,14 @@ impl Partie {
         id
     }
 
-    /// « Équiper auto » : le poisson `id` (en réserve) prend la place du plus faible de
-    /// l'aquarium s'il rapporte plus.
+    /// « Équiper auto » : le poisson `id` (en réserve) prend la place de l'actif au plus faible
+    /// potentiel (revenu au niveau 1) si le sien est strictement plus élevé.
     fn remplacer_le_plus_faible(&mut self, id: u64) {
         let Some(nouveau) = self
             .poissons
             .iter()
             .find(|p| p.id == id)
-            .map(Poisson::revenu)
+            .map(Poisson::revenu_potentiel)
         else {
             return;
         };
@@ -726,8 +724,8 @@ impl Partie {
             .poissons
             .iter()
             .filter(|p| p.actif)
-            .min_by(|a, b| a.revenu().total_cmp(&b.revenu()))
-            .map(|p| (p.id, p.revenu()));
+            .min_by(|a, b| a.revenu_potentiel().total_cmp(&b.revenu_potentiel()))
+            .map(|p| (p.id, p.revenu_potentiel()));
         if let Some((fid, frev)) = faible {
             if nouveau > frev {
                 for p in self.poissons.iter_mut() {
@@ -741,13 +739,18 @@ impl Partie {
         }
     }
 
-    /// « Équiper les meilleurs » : les poissons qui rapportent le plus (revenu réel : rareté,
-    /// taille, niveau) remplissent l'aquarium, tous les autres vont en réserve. Renvoie le
-    /// revenu par seconde avant et après.
+    /// « Équiper les meilleurs » : les poissons au meilleur potentiel (revenu au niveau 1 :
+    /// rareté, taille, forme ; à égalité, le revenu actuel départage) remplissent l'aquarium,
+    /// tous les autres vont en réserve. Renvoie le revenu par seconde avant et après : il peut
+    /// baisser (un poisson nourri cède sa place à un meilleur potentiel), c'est voulu.
     pub fn equiper_meilleurs(&mut self) -> (f64, f64) {
         let avant = self.revenu_par_s();
-        let mut ordre: Vec<(u64, f64)> = self.poissons.iter().map(|p| (p.id, p.revenu())).collect();
-        ordre.sort_by(|a, b| b.1.total_cmp(&a.1));
+        let mut ordre: Vec<(u64, f64, f64)> = self
+            .poissons
+            .iter()
+            .map(|p| (p.id, p.revenu_potentiel(), p.revenu()))
+            .collect();
+        ordre.sort_by(|a, b| b.1.total_cmp(&a.1).then(b.2.total_cmp(&a.2)));
         let gardes: std::collections::HashSet<u64> =
             ordre.iter().take(CAPACITE).map(|o| o.0).collect();
         for p in self.poissons.iter_mut() {
@@ -1802,20 +1805,19 @@ mod tests {
         for f in p.poissons.iter_mut().take(20) {
             f.actif = !f.actif;
         }
-        let (avant, apres) = p.equiper_meilleurs();
-        assert!(apres >= avant);
+        p.equiper_meilleurs();
         assert_eq!(p.nb_actifs(), CAPACITE.min(p.poissons.len()));
         let min_actif = p
             .poissons
             .iter()
             .filter(|f| f.actif)
-            .map(Poisson::revenu)
+            .map(Poisson::revenu_potentiel)
             .fold(f64::MAX, f64::min);
         assert!(p
             .poissons
             .iter()
             .filter(|f| !f.actif)
-            .all(|f| f.revenu() <= min_actif));
+            .all(|f| f.revenu_potentiel() <= min_actif));
         // Équiper auto : un poisson éclos meilleur que le plus faible le remplace.
         p.reglages.equiper_auto = true;
         let id = p.ajouter(Rarete::Irreel, 1.5, 0);
@@ -1935,7 +1937,7 @@ mod tests {
     #[test]
     fn equiper_les_meilleurs_avec_formes() {
         // Un shiny ou un modifié d'une rareté plus basse peut battre un poisson plus rare :
-        // « Équiper les meilleurs » suit le revenu réel.
+        // « Équiper les meilleurs » suit le potentiel (revenu au niveau 1, forme comprise).
         let mut p = Partie::nouvelle(0, 13);
         p.argent = 1e15;
         for i in 0..120 {
@@ -1946,32 +1948,79 @@ mod tests {
             f.modif = Modif::TOUS.get(k % 11).copied();
             f.actif = k % 2 == 0;
         }
-        let (avant, apres) = p.equiper_meilleurs();
-        assert!(apres >= avant);
+        p.equiper_meilleurs();
         assert_eq!(p.nb_actifs(), CAPACITE);
         let min_actif = p
             .poissons
             .iter()
             .filter(|f| f.actif)
-            .map(Poisson::revenu)
+            .map(Poisson::revenu_potentiel)
             .fold(f64::MAX, f64::min);
         assert!(p
             .poissons
             .iter()
             .filter(|f| !f.actif)
-            .all(|f| f.revenu() <= min_actif));
-        // Somme maximale : aucun échange réserve ↔ aquarium ne rapporte plus.
-        let mut tri: Vec<f64> = p.poissons.iter().map(Poisson::revenu).collect();
+            .all(|f| f.revenu_potentiel() <= min_actif));
+        // Potentiel maximal : aucun échange réserve ↔ aquarium n'en apporte plus.
+        let mut tri: Vec<f64> = p.poissons.iter().map(Poisson::revenu_potentiel).collect();
         tri.sort_by(|a, b| b.total_cmp(a));
-        let meilleur: f64 = tri.iter().take(CAPACITE).sum::<f64>() * p.bonus_index();
-        assert!((p.revenu_par_s() - meilleur).abs() <= meilleur * 1e-12);
-        // Auto : un shiny commun qui rapporte plus que le plus faible le remplace.
+        let meilleur: f64 = tri.iter().take(CAPACITE).sum();
+        let actifs: f64 = p
+            .poissons
+            .iter()
+            .filter(|f| f.actif)
+            .map(Poisson::revenu_potentiel)
+            .sum();
+        assert!((actifs - meilleur).abs() <= meilleur * 1e-12);
+        // Auto : un shiny commun au potentiel plus haut que le plus faible le remplace.
         p.reglages.equiper_auto = true;
         let faible = min_actif;
         let id = p.ajouter(Rarete::Commun, 1.0, 0);
         let f = p.poissons.iter_mut().find(|f| f.id == id).unwrap();
-        let nouveau = f.revenu();
+        let nouveau = f.revenu_potentiel();
         assert_eq!(f.actif, nouveau > faible);
+    }
+
+    #[test]
+    fn equiper_les_meilleurs_suit_le_potentiel() {
+        // Un commun nourri au niveau 10 rapporte plus qu'un peu commun neuf, mais celui-ci
+        // rapportera bien plus une fois nourri : c'est lui qu'on équipe.
+        let preparer = || {
+            let mut p = Partie::nouvelle(0, 17);
+            while p.poissons.len() < CAPACITE {
+                p.ajouter(Rarete::PeuCommun, 1.0, 0);
+            }
+            for f in p.poissons.iter_mut() {
+                (f.rarete, f.taille, f.niveau) = (Rarete::PeuCommun, 1.0, 1);
+                (f.shiny, f.modif) = (false, None);
+            }
+            let veteran = &mut p.poissons[0];
+            (veteran.rarete, veteran.niveau) = (Rarete::Commun, 10);
+            let veteran = veteran.id;
+            assert_eq!(p.nb_actifs(), CAPACITE);
+            (p, veteran)
+        };
+        let actif = |p: &Partie, id: u64| p.poissons.iter().find(|f| f.id == id).unwrap().actif;
+
+        let (mut p, veteran) = preparer();
+        let id = p.ajouter(Rarete::PeuCommun, 1.2, 0);
+        let f = p.poissons.iter_mut().find(|f| f.id == id).unwrap();
+        (f.shiny, f.modif) = (false, None);
+        assert!(!actif(&p, id));
+        let nouveau = p.poissons.iter().find(|f| f.id == id).unwrap();
+        let vieux = p.poissons.iter().find(|f| f.id == veteran).unwrap();
+        assert!(vieux.revenu() > nouveau.revenu());
+        assert!(nouveau.revenu_potentiel() > vieux.revenu_potentiel());
+        let (avant, apres) = p.equiper_meilleurs();
+        assert!(actif(&p, id) && !actif(&p, veteran));
+        assert!(apres < avant);
+
+        // Équiper auto : même choix à l'éclosion.
+        let (mut p, veteran) = preparer();
+        p.reglages.equiper_auto = true;
+        // La forme tirée ne fait que monter le potentiel (multiplicateurs ≥ 1).
+        let id = p.ajouter(Rarete::PeuCommun, 1.2, 0);
+        assert!(actif(&p, id) && !actif(&p, veteran));
     }
 
     #[test]

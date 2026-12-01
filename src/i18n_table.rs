@@ -24,6 +24,7 @@ pub static TABLE: &[(&str, &str)] = &[
     ("Boutique", "Shop"),
     ("Bureau Windows introuvable (Progman). L'Explorateur est-il lancé ?", "Windows desktop not found (Progman). Is Explorer running?"),
     ("Calque du fond d'écran introuvable (WorkerW).", "Wallpaper layer not found (WorkerW)."),
+    ("Classés sur leur revenu au niveau 1 : on garde ceux qui rapporteront le plus une fois nourris.", "Ranked by income at level 1: keeps the ones that will earn the most once fed."),
     ("Cet œuf exceptionnel n'est pas là en ce moment.", "This special egg isn't here right now."),
     ("Chaque espèce éclose (sous n'importe quelle forme) compte.", "Every species hatched (in any form) counts."),
     ("Clique pour passer", "Click to skip"),

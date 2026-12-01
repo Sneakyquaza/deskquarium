@@ -958,7 +958,8 @@ impl Ecloserie {
                 self.reserve = true;
             }
         });
-        // « Équiper les meilleurs » : les plus rentables dans l'aquarium, le reste en réserve.
+        // « Équiper les meilleurs » : les meilleurs potentiels (revenu au niveau 1) dans
+        // l'aquarium, le reste en réserve.
         ui.horizontal(|ui| {
             let b = egui::Button::new(
                 RichText::new(tr("Équiper les meilleurs"))
@@ -967,7 +968,7 @@ impl Ecloserie {
             )
             .fill(SABLE)
             .min_size(Vec2::new(220.0, 34.0));
-            if ui.add(b).clicked() {
+            if ui.add(b).on_hover_text(tr("Classés sur leur revenu au niveau 1 : on garde ceux qui rapporteront le plus une fois nourris.")).clicked() {
                 let (avant, apres) = p.equiper_meilleurs();
                 let d = apres - avant;
                 self.bandeau = Some(trf(
@@ -985,7 +986,8 @@ impl Ecloserie {
                     "Auto : un nouveau poisson meilleur remplace le plus faible",
                 ))
                 .size(13.0),
-            );
+            )
+            .on_hover_text(tr("Classés sur leur revenu au niveau 1 : on garde ceux qui rapporteront le plus une fois nourris."));
         });
         ui.label(
             RichText::new(if self.reserve {
