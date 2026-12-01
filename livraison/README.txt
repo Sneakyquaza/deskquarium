@@ -22,8 +22,8 @@ PLAY
 - Shortcut: Ctrl + Alt + A opens the Hatchery.
 - Your fish earn money (counter at the bottom left of the main screen), even while you're away
   (up to 8 hours).
-- Spend it on eggs in the Hatchery: 9 eggs, 9 rarities (Common, Uncommon, Rare, Epic, Legendary,
-  Mythic, Prehistoric, Celestial, Unreal), 61 species from the Clownfish to the Kraken, the
+- Spend it on eggs in the Hatchery: 10 eggs, 10 rarities (Common, Uncommon, Rare, Epic, Legendary,
+  Mythic, Prehistoric, Futuristic, Celestial, Unreal), 69 species from the Clownfish to the Kraken, the
   Loch Ness Monster and Jörmungandr. Shiny fish (1 in 100) and modifiers (Gold, Diamond,
   Electric, Rainbow, Shadow, Crystal, Galaxy) earn more.
 - NEW in v0.11: every egg has its own animation and its own hatching show (black hole and

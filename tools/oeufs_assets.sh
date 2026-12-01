@@ -1,14 +1,15 @@
 #!/bin/bash
 # oeufs_assets.sh : nettoie les œufs IA retenus (v0.10, out/brouillons/ia/oeuf_*.png, fond
 # magenta) en assets/oeufs/<clé>.png ; les trous intérieurs (pixels sombres pris pour le fond)
-# sont rebouchés par la couleur voisine.
+# sont rebouchés par la couleur voisine. 3e colonne facultative : options de pixeliser
+# (v0.22 : `--fond vert` pour un œuf qui a du magenta néon).
 cd "$(dirname "$0")/.."
 IA=out/brouillons/ia
 mkdir -p assets/oeufs
-while read -r nom img; do
+while read -r nom img opts; do
   [ -z "$nom" ] || [[ "$nom" == \#* ]] && continue
   [ -s "$IA/$img.png" ] || { echo "-- $nom : $img absent"; continue; }
-  python3 tools/pixeliser.py "$IA/$img.png" "assets/oeufs/$nom.png" --yeux aucun | tail -1
+  python3 tools/pixeliser.py "$IA/$img.png" "assets/oeufs/$nom.png" --yeux aucun $opts | tail -1
   python3 -I - "assets/oeufs/$nom.png" <<'PY'
 import sys
 from PIL import Image
@@ -51,4 +52,5 @@ dore oeuf_dore_a
 arc oeuf_arc_a
 eclipse oeuf_eclipse_a
 aurore v22/oeuf_aurore_e
+chrome v22/oeuf_chrome_b --fond vert
 LISTE

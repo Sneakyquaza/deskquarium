@@ -16,7 +16,7 @@ pub fn palier(r: Rarete) -> usize {
         Rarete::Rare => 1,
         Rarete::Epique => 2,
         Rarete::Legendaire | Rarete::Mythique => 3,
-        Rarete::Celeste | Rarete::Irreel | Rarete::Prehistorique => 4,
+        Rarete::Prehistorique | Rarete::Futuriste | Rarete::Celeste | Rarete::Irreel => 4,
     }
 }
 
@@ -139,7 +139,7 @@ mod tests {
     #[test]
     fn paliers_selon_la_rarete() {
         // Le palier final reflète la vraie rareté, sans jamais redescendre.
-        let attendu = [0, 0, 1, 2, 3, 3, 4, 4, 4];
+        let attendu = [0, 0, 1, 2, 3, 3, 4, 4, 4, 4];
         for (r, &p) in Rarete::TOUTES.iter().zip(&attendu) {
             assert_eq!(palier(*r), p, "{r:?}");
         }

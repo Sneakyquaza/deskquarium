@@ -246,6 +246,14 @@
       {"type": "sfx", "kind": "sweep_up", "params": {"start": 300, "end": 1800, "dur": 0.8}, "gain": 0.12},
       {"type": "synth", "inst": "strings", "notes": "G3 D4 B4", "dur": 1.0, "vel": 0.5, "gain": 0.3, "params": {"attack": 0.3}},
       {"type": "sfx", "kind": "magic", "params": {"dur": 1.0, "density": 14, "freq": "G5"}, "at": 0.4, "gain": 0.25}
-    ], "fx": [{"type": "chorus", "mix": 0.4}, {"type": "reverb", "mix": 0.32, "size": 0.6}]}
+    ], "fx": [{"type": "chorus", "mix": 0.4}, {"type": "reverb", "mix": 0.32, "size": 0.6}]},
+    {"out": "jingle9.wav", "duration": 2.6, "layers": [
+      {"type": "seq", "inst": "board", "steps": "C5:0.07 G5:0.07 C6:0.07 E6:0.07 G6:0.07 C7:0.07", "vel": 0.6, "gain": 0.45},
+      {"type": "sfx", "kind": "sweep_up", "params": {"start": 200, "end": 2400, "dur": 0.45}, "gain": 0.15},
+      {"type": "seq", "inst": "lead", "steps": "-:0.42 C5:0.12 E5:0.12 G5:0.12 C6:1.3", "vel": 0.7, "gain": 0.5, "params": {"cutoff": 4200}},
+      {"type": "synth", "inst": "pad", "notes": "C3 G3 E4", "dur": 1.8, "vel": 0.5, "at": 0.4, "gain": 0.35, "params": {"cutoff": 2600}},
+      {"type": "synth", "inst": "bass", "notes": "C2", "dur": 1.2, "vel": 0.7, "at": 0.78, "gain": 0.45},
+      {"type": "synth", "inst": "glass", "notes": "G6", "dur": 0.8, "vel": 0.4, "at": 0.8, "gain": 0.2}
+    ], "fx": [{"type": "chorus", "mix": 0.25}, {"type": "reverb", "mix": 0.3, "size": 0.6}]}
   ]
 }

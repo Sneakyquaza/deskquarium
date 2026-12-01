@@ -15,6 +15,7 @@ Toutes les valeurs sont dans `src/jeu.rs`. Méthode « tableur d'abord » (skill
 | Légendaire | 320 | or #ffc845 |
 | Mythique | 1 500 | rouge #ff526e |
 | Préhistorique (lot 3 ; v0.22 : entre Mythique et Céleste) | 3 400 (220 000 avant la v0.22) | ambre #e89a3a + sédiments qui coulent |
+| Futuriste (v0.22, entre Préhistorique et Céleste) | 5 000 | cyan électrique #2ec4ff + anneau cyan/magenta, balayage, étincelles |
 | Céleste | 7 500 | turquoise #72f2e6 |
 | Irréel | 40 000 | rose + arc-en-ciel animé |
 
@@ -142,6 +143,7 @@ Malchance limitée, par œuf : un compteur (`Partie.pitie`, sauvegarde v6) compt
 | Arc-en-ciel | Mythique+ | 10 % | 20 | 11,4 % | 13,5 % |
 | Éclipse | Irréel (v0.22 : Préhistorique n'en fait plus partie) | 8 % | 20 | 9,9 % | 20,5 % |
 | Aurore (v0.22) | Irréel | 20 % | 20 | 20,2 % | 1,4 % |
+| Chromé (v0.22) | Céleste+ | 11 % | 15 | 13,3 % | 17,4 % |
 
 (Taux réel = 1 / durée moyenne d'une série = p / (1 − (1 − p)^N).) La rivière est volontairement généreuse : l'Épique du 40e œuf (≈ 2 000 de prix) est la première vraie surprise de la partie. Ailleurs la pitié ne change presque rien en moyenne, elle coupe seulement les très mauvaises séries.
 
@@ -199,3 +201,25 @@ Simulation (joueur glouton, n'économise pas plus d'un jour ; 600 h, mêmes 3 pa
 | Index Normal (25 j) | 53 / 52 / 52 sur 61 | 43 / 44 / 41 sur 61 |
 
 Même simulation prolongée à 4 000 h (166 j, lancée à la main) : 1er œuf d'aurore à 26 j / 22 j 12 h / 47 j 19 h ; revenu final 1,2 / 2,4 M/s / 679 k/s ; index Normal 50 / 55 / 47 sur 61, jamais complet (Jörmungandr, poids 0,35, et les derniers Irréels). Lecture : les jalons jusqu'à l'ambre ne changent pas ; ensuite la partie ne s'emballe plus (avant : ×100 du revenu dans les jours suivant le 1er ambre), Irréel et l'index Normal deviennent la chasse de plusieurs mois. Le joueur glouton plafonne parce qu'il n'économise jamais plus d'un jour ; un vrai joueur (gains hors ligne, économies) ira plus vite. Leviers si c'est trop long : prix de l'aurore (1e11), part d'Irréel de l'aurore (20 %), revenu Préhistorique.
+
+## v0.22 (suite) : rareté Futuriste et œuf chromé
+
+Demande (01/12) : une 10e rareté « Futuriste » (créatures de métal et de néon) avec son œuf. Ordre : Mythique < Préhistorique < **Futuriste** < Céleste < Irréel (Céleste et Irréel restent les deux meilleures).
+
+- Futuriste : revenu de base **5 000/s** (×1,47 au-dessus de Préhistorique, ×1,5 sous Céleste). 8 espèces (requin-drone, micro-drone, globe-réacteur, crabe de titane, méduse à plasma, raie mécha, serpent-câble, baleine-forge), variantes de métal (laiton, carbone, céramique) qui gardent les néons.
+- **Œuf chromé** (ajouté en dernier dans `OEUFS`, rangé par prix dans la boutique) : **60 Md** (6e10, entre l'ambre et l'aurore), **19 % Préhistorique, 70 % Futuriste, 9 % Céleste, 2 % Irréel**, pitié **Céleste ou mieux en 15 œufs**. Gain moyen ≈ 5 600/s par œuf : moins rentable que l'ambre (≈ 6 800/s, à cause de ses 8 % d'Irréel) → l'œuf de la collection Futuriste, pas un accélérateur.
+- Sauvegarde version 10 : `eclos` reçoit un 0 à l'index 7 (Futuriste), `auto_rarete` ≥ 7 monte d'un cran ; œuf et pitié complétés à zéro (test `sauvegarde_v9_futuriste_entre_prehistorique_et_celeste`, et celui de la v0.21 suit les deux migrations).
+
+Simulation (mêmes 3 parties) :
+
+| Jalon | v0.22 sans Futuriste (1 / 2 / 3) | avec Futuriste (1 / 2 / 3) |
+|---|---|---|
+| Jalons jusqu'à 25 j (600 h) | — | identiques (l'œuf chromé n'est pas encore acheté) |
+| Fin (25 j) | 480 / 797 / 314 k/s | 480 / 797 / 314 k/s |
+| Index Normal (25 j) | 43 / 44 / 41 sur 61 | 43 / 44 / 41 sur 69 |
+| 1er œuf chromé = 1er Futuriste (4 000 h) | — | 29 j 21 h / 29 j 23 h / 45 j (1er Futuriste 60 j) |
+| Fin (166 j) | 1,2 / 2,4 / 0,68 M/s | 1,8 / 2,7 / 2,6 M/s |
+| Index Normal (166 j) | 50 / 55 / 47 sur 61 | 62 / 63 / 61 sur 69 |
+
+Essai écarté : 50 Md avec 3 % d'Irréel (1er chromé à 20-35 j, fin 2,0-3,4 M/s : trop facile). Leviers : prix du chromé, sa part d'Irréel, revenu Futuriste.
+

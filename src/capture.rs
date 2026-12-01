@@ -42,6 +42,10 @@ pub fn partie_demo() -> Partie {
         "ichthyosaure",
         "trilobite",
         "anguille",
+        // v0.22 : Futuriste.
+        "requin_drone",
+        "micro_drone",
+        "meduse_plasma",
     ];
     for cle in voulues {
         let Some(e) = crate::especes::par_cle(cle) else {

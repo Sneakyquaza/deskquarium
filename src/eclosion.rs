@@ -29,6 +29,7 @@ pub const DORE: usize = 5;
 pub const ARC: usize = 6;
 pub const ECLIPSE: usize = 7;
 pub const AURORE: usize = 8;
+pub const CHROME: usize = 9;
 
 /// Sprites des œufs, dans l'ordre de `jeu::OEUFS`. Cosmique et ambre sont composés de leurs
 /// calques (coquille + nébuleuse, ambre + fossile) : c'est ce dessin qui se fêle et éclate.
@@ -54,6 +55,7 @@ pub fn image_oeuf(i: usize) -> &'static Img {
             Img::charger(include_bytes!("../assets/oeufs/arc.png")),
             Img::charger(include_bytes!("../assets/oeufs/eclipse.png")),
             Img::charger(include_bytes!("../assets/oeufs/aurore.png")),
+            Img::charger(include_bytes!("../assets/oeufs/chrome.png")),
         ];
         for i in [COSMIQUE, AMBRE] {
             let c = if i == COSMIQUE {
@@ -307,6 +309,7 @@ fn peindre_oeuf(
         LAGON => Some((temps * 0.35).rem_euclid(1.6) * 2.0 - 0.6),
         DORE => Some((temps * 0.6).rem_euclid(1.4) * 2.0 - 0.6),
         AURORE => Some((temps * 0.28).rem_euclid(1.8) * 2.0 - 0.6),
+        CHROME => Some((temps * 0.45).rem_euclid(1.5) * 2.0 - 0.6),
         _ => None,
     };
     for y in 0..hh {
@@ -422,6 +425,25 @@ fn peindre_oeuf(
                         if nuit(-1) && nuit(1) {
                             let k = (temps * 3.1 + bruit(x, sy, 9) * TAU).sin();
                             c = melange(c, [0x10, 0x30, 0x70], (-k).max(0.0) * 0.8);
+                        }
+                    }
+                }
+                CHROME if s > 0.45 && vv > 0.5 => {
+                    if (0.42..0.6).contains(&h) {
+                        // Circuits cyan : une impulsion de données descend depuis le cœur
+                        // du haut, les pistes éteintes entre deux passages restent tamisées.
+                        let onde = (sy as f32 * 0.3 - temps * 4.0).sin();
+                        c = if onde > 0.75 {
+                            melange(c, [0xe0, 0xff, 0xff], 0.6)
+                        } else {
+                            hsv(h, s, vv * (0.72 + 0.2 * onde.max(0.0)))
+                        };
+                    } else if h > 0.75 || h < 0.02 {
+                        // Anneau magenta : un segment vif court autour de l'œuf.
+                        let d =
+                            (x as f32 / img.l as f32 - (temps * 0.7).rem_euclid(1.4) + 0.2).abs();
+                        if d < 0.1 {
+                            c = melange(c, [0xff, 0xd8, 0xff], 0.55);
                         }
                     }
                 }

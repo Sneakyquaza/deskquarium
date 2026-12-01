@@ -144,6 +144,15 @@ pub const V_COSMIQUE: &[Variante] = &[
     v("pourpre", 0.85, 1.0, 1.0),
 ];
 
+/// Futuriste (v0.22) : la variante teinte le métal (laiton, carbone, céramique) ; les néons
+/// gardent leur couleur (`poisson::sprite_png`).
+pub const V_NEON: &[Variante] = &[
+    v("", 0.0, 1.0, 1.0),
+    v("laiton", 0.44, 2.2, 1.05),
+    v("carbone", 0.0, 0.4, 0.6),
+    v("céramique", 0.0, 0.25, 1.25),
+];
+
 /// Préhistorique : couleurs d'origine, fossile (pierre pâle), ambre.
 pub const V_FOSSILE: &[Variante] = &[
     v("", 0.0, 1.0, 1.0),
@@ -883,6 +892,71 @@ pub fn catalogue() -> &'static [Espece] {
                 T::Petite,
                 M::Marche,
                 V_FOSSILE,
+            ),
+            // v0.22 : rareté Futuriste (métal et néon), ajoutées à la fin.
+            e(
+                "requin_drone",
+                "Requin-drone",
+                R::Futuriste,
+                T::Grande,
+                M::Nage,
+                V_NEON,
+            ),
+            e(
+                "micro_drone",
+                "Micro-drone",
+                R::Futuriste,
+                T::Petite,
+                M::Banc,
+                V_NEON,
+            ),
+            e(
+                "globe_reacteur",
+                "Globe-réacteur",
+                R::Futuriste,
+                T::Petite,
+                M::Nage,
+                V_NEON,
+            ),
+            e(
+                "crabe_titane",
+                "Crabe de titane",
+                R::Futuriste,
+                T::Moyenne,
+                M::Marche,
+                V_NEON,
+            ),
+            e(
+                "meduse_plasma",
+                "Méduse à plasma",
+                R::Futuriste,
+                T::Grande,
+                M::Pulse,
+                V_NEON,
+            ),
+            e(
+                "raie_mecha",
+                "Raie mécha",
+                R::Futuriste,
+                T::Enorme,
+                M::Plane,
+                V_NEON,
+            ),
+            e(
+                "serpent_cable",
+                "Serpent-câble",
+                R::Futuriste,
+                T::Enorme,
+                M::Ondule,
+                V_NEON,
+            ),
+            e(
+                "baleine_forge",
+                "Baleine-forge",
+                R::Futuriste,
+                T::Enorme,
+                M::Lent,
+                V_NEON,
             ),
         ]
     })

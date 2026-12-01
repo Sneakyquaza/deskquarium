@@ -2499,6 +2499,28 @@ impl Nageur {
                     }
                 }
             }
+            Rarete::Futuriste => {
+                // Étincelles de néon : éclats cyan (parfois magenta) qui jaillissent du corps
+                // à l'horizontale et s'éteignent vite, comme des courts-circuits.
+                if a.f() < dt * 6.0 {
+                    let (x, y) = self.monde(point_halo(a));
+                    let c = if a.f() < 0.3 {
+                        [0xff, 0x50, 0xe8]
+                    } else {
+                        [0x60, 0xf0, 0xff]
+                    };
+                    parts.push(Particule {
+                        x,
+                        y,
+                        vx: a.entre(-9.0, 9.0),
+                        vy: a.entre(-1.5, 1.5),
+                        vie: 0.0,
+                        duree: a.entre(0.35, 0.7),
+                        c,
+                        genre: Genre::Eclat,
+                    });
+                }
+            }
             Rarete::Prehistorique => {
                 // Sédiments et poussière d'ambre qui se détachent et coulent lentement.
                 if a.f() < dt * 10.0 {
@@ -2669,6 +2691,7 @@ impl Nageur {
                 Rarete::Legendaire => ([0xff, 0xd0, 0x50], [0xff, 0xa0, 0x20]),
                 Rarete::Mythique => ([0xff, 0x50, 0x60], [0xc0, 0x20, 0x50]),
                 Rarete::Prehistorique => ([0xff, 0xb8, 0x50], [0x9c, 0x5c, 0x20]),
+                Rarete::Futuriste => ([0x30, 0xd8, 0xff], [0xff, 0x40, 0xd8]),
                 _ => ([0x70, 0xf0, 0xff], [0xa0, 0x70, 0xff]),
             };
             let (a1, a2) = match r {
@@ -2677,7 +2700,7 @@ impl Nageur {
                 _ => (120.0, 55.0),
             };
             for (x, y) in im.halo1() {
-                let c = if r == Rarete::Celeste && bayer(x, y) < 0.5 {
+                let c = if matches!(r, Rarete::Celeste | Rarete::Futuriste) && bayer(x, y) < 0.5 {
                     c2
                 } else {
                     c1
@@ -2840,6 +2863,14 @@ impl Nageur {
                             c = melange(c, arc, 0.24);
                         } else if cl == CONTOUR {
                             c = melange_crans(c, *bord, *chatoie);
+                        }
+                    }
+                    Rarete::Futuriste if cl == CORPS => {
+                        // Ligne de balayage cyan qui descend le long du corps (scanner).
+                        let ligne =
+                            (t * 0.7 + self.phase).rem_euclid(1.8) * s.h as f32 - 0.4 * s.h as f32;
+                        if (y as f32 - ligne).abs() < 1.0 {
+                            c = melange(c, [0x80, 0xf0, 0xff], 0.4);
                         }
                     }
                     Rarete::Prehistorique => {

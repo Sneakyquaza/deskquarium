@@ -84,6 +84,33 @@ fn voiles(scene: &mut Toile, t: f32, force: f32, plonge: f32, (cx, cy): (i32, i3
     }
 }
 
+/// Grille de néon (pixels monde) : lignes cyan qui défilent vers le bas, une ligne sur trois
+/// magenta, carrefours plus vifs ; `force` 0..1.
+fn grille_neon(scene: &mut Toile, t: f32, force: f32) {
+    if force <= 0.0 {
+        return;
+    }
+    let pas = 12;
+    let dy = (t * 9.0) as i32;
+    for y in 0..HT {
+        let ly = (y - dy).rem_euclid(pas) == 0;
+        for x in 0..L {
+            let lx = x.rem_euclid(pas) == 0;
+            if !(lx || ly) {
+                continue;
+            }
+            let rang = (y - dy).div_euclid(pas);
+            let col = if ly && rang.rem_euclid(3) == 0 {
+                [0xff, 0x40, 0xe0]
+            } else {
+                [0x30, 0xd8, 0xff]
+            };
+            let a = if lx && ly { 150.0 } else { 70.0 };
+            scene.eclairer(x, y, col, (a * force) as u8);
+        }
+    }
+}
+
 impl Eclosion {
     /// Centre de l'œuf dans la scène (pixels fins).
     fn centre_oeuf(&self) -> (i32, i32) {
@@ -173,6 +200,7 @@ impl Eclosion {
             RIVIERE => self.scene_riviere(scene, t, u, fort),
             DORE => self.scene_dore(scene, t, u, couleur, tremble, fort),
             AURORE => self.scene_aurore(scene, t, u, couleur, tremble, fort),
+            CHROME => self.scene_chrome(scene, t, u, couleur, tremble, fort),
             _ => self.scene_arc(scene, t, u, couleur, tremble),
         }
         // Raretés hautes : la couleur du palier balaie l'écran.
@@ -808,6 +836,80 @@ impl Eclosion {
         }
     }
 
+    /// Chromé (v0.22) : la pièce s'éteint, une grille de néon s'allume et défile, une ligne
+    /// de balayage passe sur l'œuf, des données montent en colonnes ; l'œuf se charge de
+    /// cyan, puis l'éclair.
+    fn scene_chrome(
+        &mut self,
+        scene: &mut Toile,
+        t: f32,
+        u: f32,
+        couleur: Rgb,
+        tremble: f32,
+        fort: bool,
+    ) {
+        if self.une_fois(32) {
+            self.son(Son::Prisme, 0.7);
+        }
+        if u > 0.6 && self.une_fois(33) {
+            self.son(Son::Montee, 1.2);
+        }
+        calques::assombrir(scene, [0x02, 0x04, 0x12], lisse(0.0, 0.25, u) * 0.92);
+        grille_neon(
+            scene,
+            t,
+            lisse(0.05, 0.35, u) * if fort { 1.0 } else { 0.8 },
+        );
+        // Données qui montent en colonnes (traits de 3 pixels, cyan et parfois magenta).
+        let mut a = Alea(self.id ^ 0xc4_0e);
+        for _ in 0..if fort { 46 } else { 30 } {
+            let x = a.n(L as u32) as i32;
+            let v = a.entre(25.0, 60.0);
+            let y = HT - ((t * v + a.f() * HT as f32) as i32).rem_euclid(HT + 6);
+            let col = if a.f() < 0.25 {
+                [0xff, 0x60, 0xf0]
+            } else {
+                [0x80, 0xf0, 0xff]
+            };
+            let al = lisse(0.1, 0.4, u) * 200.0;
+            for k in 0..3 {
+                scene.eclairer(x, y + k, col, (al * (1.0 - k as f32 / 3.0)) as u8);
+            }
+        }
+        let (cx, cy) = self.centre_oeuf();
+        let e = 2.0 - 0.3 * lisse(0.0, 0.2, u);
+        self.oeuf_reduit(scene, t, e, couleur, tremble);
+        // Ligne de balayage qui descend et remonte sur l'œuf (après l'œuf : elle le traverse).
+        let ly = cy / 2 - 26 + ((t * 1.6).sin() * 26.0) as i32;
+        for x in cx / 2 - 22..cx / 2 + 22 {
+            scene.eclairer(
+                x,
+                ly,
+                [0xc0, 0xff, 0xff],
+                (lisse(0.15, 0.4, u) * 200.0) as u8,
+            );
+        }
+        let v = lisse(0.55, 1.0, u);
+        calques::halo(
+            scene,
+            (cx, cy),
+            30.0 + 110.0 * v,
+            [0x30, 0xd8, 0xff],
+            0.2 + 0.6 * v,
+            2,
+        );
+        if u > 0.92 {
+            calques::halo(
+                scene,
+                (cx, cy),
+                30.0 + 600.0 * (u - 0.92),
+                [255, 255, 255],
+                1.0,
+                2,
+            );
+        }
+    }
+
     /// À l'éclatement : ce que la scène de l'œuf projette (pièces, gouttes, eau, étoiles).
     pub(super) fn eclat_theme(&mut self, (cx, cy): (f32, f32)) {
         let c = calques();
@@ -851,6 +953,11 @@ impl Eclosion {
             }
             ABYSSES => self.gerbe((cx, cy), 50, [0x70, 0xff, 0xe0], 120.0),
             ECLIPSE => self.gerbe((cx, cy), 60, [0xff, 0xc8, 0x50], 180.0),
+            CHROME => {
+                self.gerbe((cx, cy), 45, [0x60, 0xe8, 0xff], 190.0);
+                self.gerbe((cx, cy), 25, [0xff, 0x50, 0xe0], 150.0);
+                self.gerbe((cx, cy), 15, [0xe8, 0xf0, 0xff], 220.0);
+            }
             AURORE => {
                 self.gerbe((cx, cy), 40, [0x70, 0xff, 0xb0], 180.0);
                 self.gerbe((cx, cy), 25, [0x80, 0xe8, 0xff], 150.0);
@@ -960,6 +1067,15 @@ impl Eclosion {
                         scene.eclairer(x.round() as i32, y.round() as i32, [0xc0, 0xf0, 0xff], a);
                     }
                 }
+            }
+            CHROME => {
+                // Nuit de néon : la grille défile derrière la créature.
+                calques::assombrir(
+                    scene,
+                    [0x02, 0x04, 0x12],
+                    0.85 * (1.0 - 0.4 * lisse(0.8, 2.0, apres)),
+                );
+                grille_neon(scene, apres + 3.0, 0.7);
             }
             AURORE => {
                 // La nuit polaire s'éclaircit un peu ; les voiles ondulent derrière.

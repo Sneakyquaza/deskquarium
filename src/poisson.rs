@@ -381,6 +381,14 @@ fn png_espece(cle: &str) -> &'static [u8] {
         "ammonite" => include_bytes!("../assets/especes/ammonite.png"),
         "basilosaurus" => include_bytes!("../assets/especes/basilosaurus.png"),
         "trilobite" => include_bytes!("../assets/especes/trilobite.png"),
+        "requin_drone" => include_bytes!("../assets/especes/requin_drone.png"),
+        "micro_drone" => include_bytes!("../assets/especes/micro_drone.png"),
+        "globe_reacteur" => include_bytes!("../assets/especes/globe_reacteur.png"),
+        "crabe_titane" => include_bytes!("../assets/especes/crabe_titane.png"),
+        "meduse_plasma" => include_bytes!("../assets/especes/meduse_plasma.png"),
+        "raie_mecha" => include_bytes!("../assets/especes/raie_mecha.png"),
+        "serpent_cable" => include_bytes!("../assets/especes/serpent_cable.png"),
+        "baleine_forge" => include_bytes!("../assets/especes/baleine_forge.png"),
         _ => panic!("espèce sans image : {cle}"),
     }
 }
@@ -659,11 +667,21 @@ fn sprite_png(e: &Espece, variante: usize, echelle: f32, png: &[u8], forme: Form
         .map(|i| img.get_pixel(((i % w) / z) as u32, ((i / w) / z) as u32).0)
         .collect();
     let v = &e.variantes[variante.min(e.variantes.len() - 1)];
+    // v0.22 : Futuriste : la variante teinte le MÉTAL en entier ; les néons (saturés, vifs ou
+    // hors du bleu du métal) gardent leur couleur.
+    let metal = e.rarete == crate::jeu::Rarete::Futuriste;
     if v.teinte != 0.0 || v.sat != 1.0 || v.val != 1.0 {
         for p in src.iter_mut().filter(|p| p[3] >= 128) {
             let (hh, s, vv) = crate::toile::rgb_hsv([p[0], p[1], p[2]]);
+            if metal && s > 0.45 && (vv > 0.6 || !(0.58..0.78).contains(&hh)) {
+                continue;
+            }
             // Les gris (blancs, noirs, contour) gardent leur teinte : seules les couleurs tournent.
-            let poids = ((s - 0.08) / 0.25).clamp(0.0, 1.0);
+            let poids = if metal {
+                1.0
+            } else {
+                ((s - 0.08) / 0.25).clamp(0.0, 1.0)
+            };
             let c = crate::toile::hsv(
                 hh + v.teinte * poids,
                 (s * v.sat).clamp(0.0, 1.0),

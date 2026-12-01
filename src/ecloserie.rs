@@ -508,16 +508,23 @@ impl Ecloserie {
         };
         let mut achat = None;
         egui::ScrollArea::vertical().show(ui, |ui| {
-            // Ordre : œufs exceptionnels présents d'abord, puis les ordinaires, puis les absents.
+            // Ordre : œufs exceptionnels présents d'abord, puis les ordinaires, puis les absents ;
+            // par prix dans chaque groupe (v0.22 : l'œuf chromé, ajouté en dernier, passe avant
+            // l'aurore).
             let horloge0 = crate::sauve::maintenant();
             let mut ordre: Vec<usize> = (0..OEUFS.len()).collect();
-            ordre.sort_by_key(|&i| {
+            let groupe = |i: usize| {
                 let o = &OEUFS[i];
                 match (o.dispo.is_some(), o.disponible(horloge0)) {
                     (true, true) => 0,
                     (false, _) => 1,
                     _ => 2,
                 }
+            };
+            ordre.sort_by(|&a, &b| {
+                groupe(a)
+                    .cmp(&groupe(b))
+                    .then(OEUFS[a].prix.total_cmp(&OEUFS[b].prix))
             });
             for debut in (0..OEUFS.len()).step_by(colonnes) {
                 ui.columns(colonnes, |cols| {
@@ -900,7 +907,9 @@ impl Ecloserie {
             let r = &mut p.reglages;
             ui.label(RichText::new(tr("s'arrête sur")).color(BRUME).size(14.0));
             egui::ComboBox::from_id_salt("auto_rarete")
-                .selected_text(Rarete::TOUTES[(r.auto_rarete as usize).min(8)].nom())
+                .selected_text(
+                    Rarete::TOUTES[(r.auto_rarete as usize).min(Rarete::TOUTES.len() - 1)].nom(),
+                )
                 .show_ui(ui, |ui| {
                     for (k, rr) in Rarete::TOUTES.iter().enumerate().skip(2) {
                         ui.selectable_value(&mut r.auto_rarete, k as u8, format!("{}+", rr.nom()));
@@ -1791,7 +1800,7 @@ fn court_pct(c: f64) -> String {
 }
 
 /// Barre des chances : un segment par rareté, largeur ∝ probabilité (minimum visible).
-fn barre_chances(ui: &mut Ui, chances: &[f64; 9]) {
+fn barre_chances(ui: &mut Ui, chances: &[f64; 10]) {
     let (rect, _) =
         ui.allocate_exact_size(Vec2::new(ui.available_width(), 10.0), egui::Sense::hover());
     let p = ui.painter();

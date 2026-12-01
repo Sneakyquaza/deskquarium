@@ -24,7 +24,7 @@ pub enum Son {
     Montee,
     Eclat,
     EclatFort,
-    /// Jingle de révélation, indice = `Rarete::index()` (0..9).
+    /// Jingle de révélation, indice = `Rarete::index()` (0..10).
     Jingle(u8),
     Shiny,
     Modif,
@@ -51,7 +51,7 @@ macro_rules! sons {
 }
 
 /// Fichiers embarqués, dans l'ordre de `indice`.
-static FICHIERS: [&[u8]; 37] = sons![
+static FICHIERS: [&[u8]; 38] = sons![
     "fele1",
     "fele2",
     "fele3",
@@ -72,6 +72,8 @@ static FICHIERS: [&[u8]; 37] = sons![
     "jingle5",
     // v0.22 : Préhistorique (jingle8, tambours) rangée entre Mythique et Céleste.
     "jingle8",
+    // v0.22 : Futuriste (jingle9, arpège de synthés) entre Préhistorique et Céleste.
+    "jingle9",
     "jingle6",
     "jingle7",
     "shiny",
@@ -100,23 +102,23 @@ fn indice(s: Son) -> usize {
         Son::Montee => 9,
         Son::Eclat => 10,
         Son::EclatFort => 11,
-        Son::Jingle(n) => 12 + n.min(8) as usize,
-        Son::Shiny => 21,
-        Son::Modif => 22,
-        Son::Piece => 23,
-        Son::Clic => 24,
-        Son::Carte => 25,
-        Son::CarteRare => 26,
-        Son::TrouNoir => 27,
-        Son::Eclipse => 28,
-        Son::Fonte => 29,
-        Son::Abysse => 30,
-        Son::Oeil => 31,
-        Son::Vague => 32,
-        Son::Coquillage => 33,
-        Son::Remous => 34,
-        Son::Tresor => 35,
-        Son::Prisme => 36,
+        Son::Jingle(n) => 12 + n.min(9) as usize,
+        Son::Shiny => 22,
+        Son::Modif => 23,
+        Son::Piece => 24,
+        Son::Clic => 25,
+        Son::Carte => 26,
+        Son::CarteRare => 27,
+        Son::TrouNoir => 28,
+        Son::Eclipse => 29,
+        Son::Fonte => 30,
+        Son::Abysse => 31,
+        Son::Oeil => 32,
+        Son::Vague => 33,
+        Son::Coquillage => 34,
+        Son::Remous => 35,
+        Son::Tresor => 36,
+        Son::Prisme => 37,
     }
 }
 
@@ -570,7 +572,7 @@ mod tests {
     fn tous() -> Vec<Son> {
         let mut v: Vec<Son> = (0..3).map(Son::Fele).collect();
         v.extend((0..5).map(Son::Palier));
-        v.extend((0..9).map(Son::Jingle));
+        v.extend((0..10).map(Son::Jingle));
         v.extend([
             Son::Chute,
             Son::Montee,

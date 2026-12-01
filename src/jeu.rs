@@ -25,12 +25,15 @@ pub enum Rarete {
     /// (au-dessus d'Irréel avant) ; les sauvegardes stockent le NOM (serde), `migrer` remet
     /// dans l'ordre les listes rangées par index (`eclos`, `auto_rarete`).
     Prehistorique,
+    /// v0.22 : créatures de métal et de néon (œuf chromé), entre Préhistorique et Céleste.
+    /// Sauvegarde version 10 : `migrer` décale les listes rangées par index.
+    Futuriste,
     Celeste,
     Irreel,
 }
 
 impl Rarete {
-    pub const TOUTES: [Rarete; 9] = [
+    pub const TOUTES: [Rarete; 10] = [
         Rarete::Commun,
         Rarete::PeuCommun,
         Rarete::Rare,
@@ -38,6 +41,7 @@ impl Rarete {
         Rarete::Legendaire,
         Rarete::Mythique,
         Rarete::Prehistorique,
+        Rarete::Futuriste,
         Rarete::Celeste,
         Rarete::Irreel,
     ];
@@ -60,6 +64,7 @@ impl Rarete {
             "Légendaire",
             "Mythique",
             "Préhistorique",
+            "Futuriste",
             "Céleste",
             "Irréel",
         ][self.index()]
@@ -75,6 +80,7 @@ impl Rarete {
             [0xff, 0xc8, 0x45],
             [0xff, 0x52, 0x6e],
             [0xe8, 0x9a, 0x3a],
+            [0x2e, 0xc4, 0xff],
             [0x72, 0xf2, 0xe6],
             [0xff, 0x8c, 0xf0],
         ][self.index()]
@@ -83,7 +89,7 @@ impl Rarete {
     /// Revenu par seconde d'un poisson de taille 1 au niveau 1.
     pub fn revenu_base(self) -> f64 {
         [
-            1.0, 4.0, 16.0, 70.0, 320.0, 1_500.0, 3_400.0, 7_500.0, 40_000.0,
+            1.0, 4.0, 16.0, 70.0, 320.0, 1_500.0, 3_400.0, 5_000.0, 7_500.0, 40_000.0,
         ][self.index()]
     }
 }
@@ -93,7 +99,7 @@ pub struct Oeuf {
     pub description: &'static str,
     pub prix: f64,
     /// Probabilités (en %) par rareté, dans l'ordre de [`Rarete::TOUTES`] ; somme = 100.
-    pub chances: [f64; 9],
+    pub chances: [f64; 10],
     /// Couleurs de la coquille (base, taches).
     pub coquille: [[u8; 3]; 2],
     /// v0.10 : chances de shiny et de modificateur multipliées (œufs exceptionnels).
@@ -130,12 +136,12 @@ const H: u64 = 3600;
 /// Chance qu'un œuf ordinaire acheté devienne un œuf doré (meilleures chances, v0.10).
 pub const CHANCE_OEUF_DORE: f64 = 0.03;
 
-pub const OEUFS: [Oeuf; 9] = [
+pub const OEUFS: [Oeuf; 10] = [
     Oeuf {
         nom: "Œuf de rivière",
         description: "Pondu entre deux galets. Souvent des poissons communs.",
         prix: 80.0,
-        chances: [70.0, 25.0, 4.5, 0.5, 0.0, 0.0, 0.0, 0.0, 0.0],
+        chances: [70.0, 25.0, 4.5, 0.5, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
         coquille: [[0xd9, 0xe8, 0xc8], [0x7f, 0xa8, 0x6a]],
         bonus_shiny: 1.0,
         bonus_modif: 1.0,
@@ -146,7 +152,7 @@ pub const OEUFS: [Oeuf; 9] = [
         nom: "Œuf de lagon",
         description: "Tiède et nacré, il sent le corail.",
         prix: 5_000.0,
-        chances: [30.0, 42.0, 20.0, 6.5, 1.5, 0.0, 0.0, 0.0, 0.0],
+        chances: [30.0, 42.0, 20.0, 6.5, 1.5, 0.0, 0.0, 0.0, 0.0, 0.0],
         coquille: [[0xa8, 0xee, 0xf0], [0xff, 0xb0, 0xc8]],
         bonus_shiny: 1.0,
         bonus_modif: 1.0,
@@ -157,7 +163,7 @@ pub const OEUFS: [Oeuf; 9] = [
         nom: "Œuf des abysses",
         description: "Remonté de très loin. Il luit faiblement dans le noir.",
         prix: 1_000_000.0,
-        chances: [0.0, 20.0, 42.0, 26.0, 9.5, 2.5, 0.0, 0.0, 0.0],
+        chances: [0.0, 20.0, 42.0, 26.0, 9.5, 2.5, 0.0, 0.0, 0.0, 0.0],
         coquille: [[0x2c, 0x3c, 0x6e], [0x5c, 0xf0, 0xd8]],
         bonus_shiny: 1.0,
         bonus_modif: 1.0,
@@ -168,7 +174,7 @@ pub const OEUFS: [Oeuf; 9] = [
         nom: "Œuf cosmique",
         description: "Tombé du ciel une nuit d'étoiles, encore tiède.",
         prix: 500_000_000.0,
-        chances: [0.0, 0.0, 22.0, 36.0, 26.0, 11.0, 0.0, 4.5, 0.5],
+        chances: [0.0, 0.0, 22.0, 36.0, 26.0, 11.0, 0.0, 0.0, 4.5, 0.5],
         coquille: [[0x30, 0x1c, 0x58], [0xff, 0xe8, 0x9c]],
         bonus_shiny: 1.0,
         bonus_modif: 1.0,
@@ -179,7 +185,7 @@ pub const OEUFS: [Oeuf; 9] = [
         nom: "Œuf d'ambre",
         description: "Pris dans l'ambre depuis des millions d'années. Quelque chose bouge dedans.",
         prix: 30_000_000_000.0,
-        chances: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 80.0, 12.0, 8.0],
+        chances: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 80.0, 0.0, 12.0, 8.0],
         coquille: [[0xe8, 0x9a, 0x3a], [0x7a, 0x46, 0x1c]],
         bonus_shiny: 1.0,
         bonus_modif: 1.0,
@@ -191,7 +197,7 @@ pub const OEUFS: [Oeuf; 9] = [
         nom: "Œuf doré",
         description: "Deux heures toutes les huit heures. Shiny ×5, modificateurs ×4.",
         prix: 250_000.0,
-        chances: [10.0, 30.0, 32.0, 18.0, 8.0, 2.0, 0.0, 0.0, 0.0],
+        chances: [10.0, 30.0, 32.0, 18.0, 8.0, 2.0, 0.0, 0.0, 0.0, 0.0],
         coquille: [[0xff, 0xcc, 0x40], [0xb0, 0x60, 0x10]],
         bonus_shiny: 5.0,
         bonus_modif: 4.0,
@@ -202,7 +208,7 @@ pub const OEUFS: [Oeuf; 9] = [
         nom: "Œuf arc-en-ciel",
         description: "Deux heures toutes les huit heures. Modificateurs ×8, shiny ×2.",
         prix: 50_000_000.0,
-        chances: [0.0, 10.0, 30.0, 32.0, 18.0, 8.0, 0.0, 2.0, 0.0],
+        chances: [0.0, 10.0, 30.0, 32.0, 18.0, 8.0, 0.0, 0.0, 2.0, 0.0],
         coquille: [[0xff, 0x9c, 0xd8], [0x7c, 0xe0, 0xff]],
         bonus_shiny: 2.0,
         bonus_modif: 8.0,
@@ -213,7 +219,7 @@ pub const OEUFS: [Oeuf; 9] = [
         nom: "Œuf de l'Éclipse",
         description: "Une heure par jour, à la nuit tombée. Créatures mythiques, shiny ×10.",
         prix: 5_000_000_000.0,
-        chances: [0.0, 0.0, 0.0, 10.0, 30.0, 30.0, 2.0, 20.0, 8.0],
+        chances: [0.0, 0.0, 0.0, 10.0, 30.0, 30.0, 2.0, 0.0, 20.0, 8.0],
         coquille: [[0x20, 0x18, 0x28], [0xff, 0xc0, 0x40]],
         bonus_shiny: 10.0,
         bonus_modif: 3.0,
@@ -226,12 +232,24 @@ pub const OEUFS: [Oeuf; 9] = [
         nom: "Œuf d'aurore",
         description: "Né sous une aurore polaire, il en garde les lueurs. Céleste et Irréel bien plus souvent.",
         prix: 100_000_000_000.0,
-        chances: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 45.0, 35.0, 20.0],
+        chances: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 45.0, 0.0, 35.0, 20.0],
         coquille: [[0xc0, 0xe8, 0xff], [0x40, 0xf0, 0x90]],
         bonus_shiny: 1.0,
         bonus_modif: 1.0,
         dispo: None,
         pitie: Some((Rarete::Irreel, 20)),
+    },
+    // v0.22 : source principale du Futuriste, entre l'ambre et l'aurore (ajouté à la FIN).
+    Oeuf {
+        nom: "Œuf chromé",
+        description: "Une coque de chrome parcourue de circuits néon. Il bourdonne doucement.",
+        prix: 60_000_000_000.0,
+        chances: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 19.0, 70.0, 9.0, 2.0],
+        coquille: [[0xb8, 0xc4, 0xd4], [0x2e, 0xc4, 0xff]],
+        bonus_shiny: 1.0,
+        bonus_modif: 1.0,
+        dispo: None,
+        pitie: Some((Rarete::Celeste, 15)),
     },
 ];
 
@@ -627,8 +645,8 @@ pub struct Pose {
 /// Version du format de sauvegarde (2 = espèces, 3 = rareté Préhistorique et œuf d'ambre,
 /// 4 = shiny, modificateurs et index, 5 = décor à thème et objets de décor, 6 = pitié,
 /// 7 = 24 images/s, 8 = nourriture et bonus du repas, 9 = Préhistorique entre Mythique et
-/// Céleste).
-pub const VERSION: u32 = 9;
+/// Céleste, 10 = Futuriste entre Préhistorique et Céleste).
+pub const VERSION: u32 = 10;
 /// Exemplaires au plus d'un même objet de décor.
 pub const MAX_EXEMPLAIRES: u32 = 8;
 
@@ -781,8 +799,8 @@ impl Partie {
         // Version 3 : un œuf et une rareté de plus (les anciennes sauvegardes en ont moins).
         self.oeufs_ouverts
             .resize(OEUFS.len().max(self.oeufs_ouverts.len()), 0);
-        self.eclos
-            .resize(Rarete::TOUTES.len().max(self.eclos.len()), 0);
+        // Formats 3 à 9 : 9 raretés.
+        self.eclos.resize(9.max(self.eclos.len()), 0);
         // Version 9 (v0.22) : Préhistorique passe entre Mythique et Céleste (index 8 → 6) ; les
         // poissons gardent leur rareté (sauvée par son nom), les listes par index suivent.
         if self.version < 9 {
@@ -794,6 +812,15 @@ impl Partie {
                 r => r,
             };
         }
+        // Version 10 (v0.22) : Futuriste s'insère à l'index 7 (Céleste et Irréel montent d'un).
+        if self.version < 10 {
+            self.eclos.insert(Rarete::Futuriste.index(), 0);
+            if self.reglages.auto_rarete >= Rarete::Futuriste as u8 {
+                self.reglages.auto_rarete = self.reglages.auto_rarete.saturating_add(1);
+            }
+        }
+        self.eclos
+            .resize(Rarete::TOUTES.len().max(self.eclos.len()), 0);
         // Version 6 : compteurs de pitié (anciennes sauvegardes : tout à zéro).
         self.pitie.resize(OEUFS.len().max(self.pitie.len()), 0);
         let mut ajout = false;
@@ -1656,9 +1683,16 @@ mod tests {
             let s: f64 = o.chances.iter().sum();
             assert!((s - 100.0).abs() < 1e-9, "{} : {s}", o.nom);
         }
-        // Prix croissants (œufs ordinaires).
-        let ordinaires: Vec<&Oeuf> = OEUFS.iter().filter(|o| o.dispo.is_none()).collect();
-        assert!(ordinaires.windows(2).all(|w| w[0].prix < w[1].prix));
+        // Prix tous différents (œufs ordinaires, rangés par prix dans la boutique) ; v0.22 :
+        // l'œuf chromé, ajouté en dernier, se place entre l'ambre et l'aurore.
+        let mut prix: Vec<f64> = OEUFS
+            .iter()
+            .filter(|o| o.dispo.is_none())
+            .map(|o| o.prix)
+            .collect();
+        prix.sort_by(f64::total_cmp);
+        assert!(prix.windows(2).all(|w| w[0] < w[1]));
+        assert!(OEUFS[4].prix < OEUFS[9].prix && OEUFS[9].prix < OEUFS[8].prix);
     }
 
     #[test]
@@ -2095,13 +2129,16 @@ mod tests {
         // Le tirage forcé garde les proportions des raretés hautes de l'œuf (cosmique :
         // Mythique 11, Céleste 4,5, Irréel 0,5 → 68,75 % / 28,1 % / 3,1 %).
         let mut a = Alea(3);
-        let mut n = [0u32; 9];
+        let mut n = [0u32; Rarete::TOUTES.len()];
         for _ in 0..100_000 {
             n[Partie::tirer_rarete_min(&mut a, &OEUFS[3], Rarete::Mythique).index()] += 1;
         }
         assert_eq!(n[..5].iter().sum::<u32>(), 0);
         assert!((n[5] as f64 / 1000.0 - 68.75).abs() < 0.8, "{n:?}");
-        assert!((n[8] as f64 / 1000.0 - 3.125).abs() < 0.4, "{n:?}");
+        assert!(
+            (n[Rarete::Irreel.index()] as f64 / 1000.0 - 3.125).abs() < 0.4,
+            "{n:?}"
+        );
     }
 
     #[test]
