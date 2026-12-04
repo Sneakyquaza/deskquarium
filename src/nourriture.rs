@@ -35,7 +35,7 @@ pub struct Nourriture {
 /// limite en pratique).
 pub const PLAFOND_S: f64 = 30.0 * 86_400.0;
 /// Exemplaires au plus d'une nourriture en réserve.
-pub const MAX_STOCK: u32 = 999;
+pub const MAX_STOCK: u32 = 100_000;
 /// Un morceau posé sur le sable disparaît après ce temps s'il n'est pas mangé (secondes).
 pub const DUREE_SUR_LE_SABLE: f32 = 25.0;
 

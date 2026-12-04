@@ -131,7 +131,7 @@ impl Ecloserie {
                                         .color(ECUME)
                                         .font(titre(12.0)),
                                 );
-                                // Acheter, puis ×10 et ×100 côte à côte (prix unitaire fixe).
+                                // Acheter, puis ×10/×100 et ×1000/×10000 côte à côte (prix unitaire fixe).
                                 let mut acheter = |ui: &mut Ui, n: u32, w: f32| {
                                     let prix = nn.prix * n as f64;
                                     let place = stock + n <= MAX_STOCK;
@@ -173,6 +173,11 @@ impl Ecloserie {
                                     let w = (ui.available_width() - 8.0) / 2.0;
                                     acheter(ui, 10, w);
                                     acheter(ui, 100, w);
+                                });
+                                ui.horizontal(|ui| {
+                                    let w = (ui.available_width() - 8.0) / 2.0;
+                                    acheter(ui, 1_000, w);
+                                    acheter(ui, 10_000, w);
                                 });
                                 ui.horizontal(|ui| {
                                     let w = (ui.available_width() - 8.0) / 2.0;
