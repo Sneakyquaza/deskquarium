@@ -120,7 +120,7 @@ Disponibles par moments (heure UTC, jamais deux à la fois ; test `oeufs_excepti
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Doré | 0-2 h, 8-10 h, 16-18 h | 250 000 | 10 | 30 | 32 | 18 | 8 | 2 | | | | ×5 (5 %) | ×4 (≈ 36 %) |
 | Arc-en-ciel | 4-6 h, 12-14 h, 20-22 h | 50 000 000 | | 10 | 30 | 32 | 18 | 8 | 2 | | | ×2 | ×8 (≈ 71 %) |
-| Éclipse | 22-23 h | 5 000 000 000 | | | | 10 | 30 | 30 | 20 | 8 | 2 | ×10 (10 %) | ×3 |
+| Éclipse | 21-22 h (heure locale) | 5 000 000 000 | | | | 10 | 30 | 30 | 20 | 8 | 2 | ×10 (10 %) | ×3 |
 
 Prix : même règle `base × (1 + n/10)²`. Placés entre les œufs ordinaires (Doré entre Lagon et Abysses, Arc-en-ciel entre Abysses et Cosmique, Éclipse entre Cosmique et Ambre) : une bonne affaire quand on tombe dessus, jamais obligatoire.
 

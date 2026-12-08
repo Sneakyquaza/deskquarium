@@ -105,9 +105,11 @@ pub struct Oeuf {
     /// v0.10 : chances de shiny et de modificateur multipliées (œufs exceptionnels).
     pub bonus_shiny: f64,
     pub bonus_modif: f64,
-    /// v0.10 : œuf exceptionnel disponible par moments (heure UTC) : période, début dans la
+    /// v0.10 : œuf exceptionnel disponible par moments (heure UTC, ou locale) : période, début dans la
     /// période, durée (secondes). None = toujours là.
     pub dispo: Option<(u64, u64, u64)>,
+    /// v0.22.2 : `dispo` compté en heure locale du PC (et non UTC).
+    pub heure_locale: bool,
     /// v0.11 : pitié : au plus N œufs de suite sans cette rareté (ou mieux) ; le N-ième la
     /// garantit. None = l'œuf donne déjà presque toujours ses meilleures raretés.
     pub pitie: Option<(Rarete, u32)>,
@@ -116,6 +118,7 @@ pub struct Oeuf {
 impl Oeuf {
     /// Disponible à l'instant `maintenant` (secondes Unix) ?
     pub fn disponible(&self, maintenant: u64) -> bool {
+        let maintenant = self.horloge(maintenant);
         self.dispo
             .is_none_or(|(periode, debut, duree)| (maintenant + periode - debut) % periode < duree)
     }
@@ -123,12 +126,54 @@ impl Oeuf {
     /// Œuf exceptionnel : secondes avant la fin (disponible) ou avant le retour (absent).
     pub fn attente(&self, maintenant: u64) -> Option<u64> {
         let (periode, debut, duree) = self.dispo?;
+        let maintenant = self.horloge(maintenant);
         let dans = (maintenant + periode - debut) % periode;
         Some(if dans < duree {
             duree - dans
         } else {
             periode - dans
         })
+    }
+
+    /// `maintenant` (UTC) ramené à l'heure locale si l'œuf la suit.
+    fn horloge(&self, maintenant: u64) -> u64 {
+        if self.heure_locale {
+            maintenant.saturating_add_signed(decalage_local())
+        } else {
+            maintenant
+        }
+    }
+}
+
+/// Décalage heure locale − UTC (secondes, heure d'été comprise). Hors Windows et en test : 0
+/// (jeu déterministe).
+fn decalage_local() -> i64 {
+    #[cfg(all(windows, not(test)))]
+    {
+        use windows_sys::Win32::System::SystemInformation::{GetLocalTime, GetSystemTime};
+        // SAFETY : GetSystemTime/GetLocalTime remplissent simplement la structure fournie.
+        let (u, l) = unsafe {
+            let (mut u, mut l) = (std::mem::zeroed(), std::mem::zeroed());
+            GetSystemTime(&mut u);
+            GetLocalTime(&mut l);
+            (u, l)
+        };
+        let s = |t: &windows_sys::Win32::Foundation::SYSTEMTIME| {
+            i64::from(t.wHour) * 3600 + i64::from(t.wMinute) * 60
+        };
+        // Jour d'écart par le jour de la semaine (fuseaux -12 h..+14 h), arrondi au quart
+        // d'heure (les deux lectures peuvent enjamber une minute).
+        let jour = match (l.wDayOfWeek + 7 - u.wDayOfWeek) % 7 {
+            0 => 0,
+            1 => 24 * 3600,
+            _ => -24 * 3600,
+        };
+        let d = s(&l) - s(&u) + jour;
+        (d as f64 / 900.0).round() as i64 * 900
+    }
+    #[cfg(not(all(windows, not(test))))]
+    {
+        0
     }
 }
 
@@ -146,6 +191,7 @@ pub const OEUFS: [Oeuf; 10] = [
         bonus_shiny: 1.0,
         bonus_modif: 1.0,
         dispo: None,
+        heure_locale: false,
         pitie: Some((Rarete::Epique, 40)),
     },
     Oeuf {
@@ -157,6 +203,7 @@ pub const OEUFS: [Oeuf; 10] = [
         bonus_shiny: 1.0,
         bonus_modif: 1.0,
         dispo: None,
+        heure_locale: false,
         pitie: Some((Rarete::Epique, 25)),
     },
     Oeuf {
@@ -168,6 +215,7 @@ pub const OEUFS: [Oeuf; 10] = [
         bonus_shiny: 1.0,
         bonus_modif: 1.0,
         dispo: None,
+        heure_locale: false,
         pitie: Some((Rarete::Legendaire, 25)),
     },
     Oeuf {
@@ -179,6 +227,7 @@ pub const OEUFS: [Oeuf; 10] = [
         bonus_shiny: 1.0,
         bonus_modif: 1.0,
         dispo: None,
+        heure_locale: false,
         pitie: Some((Rarete::Mythique, 25)),
     },
     Oeuf {
@@ -190,9 +239,10 @@ pub const OEUFS: [Oeuf; 10] = [
         bonus_shiny: 1.0,
         bonus_modif: 1.0,
         dispo: None,
+        heure_locale: false,
         pitie: None,
     },
-    // v0.10 : œufs exceptionnels, par moments (heure UTC).
+    // v0.10 : œufs exceptionnels, par moments (heure UTC ; Éclipse : heure locale).
     Oeuf {
         nom: "Œuf doré",
         description: "Deux heures toutes les huit heures. Shiny ×5, modificateurs ×4.",
@@ -202,6 +252,7 @@ pub const OEUFS: [Oeuf; 10] = [
         bonus_shiny: 5.0,
         bonus_modif: 4.0,
         dispo: Some((8 * H, 0, 2 * H)),
+        heure_locale: false,
         pitie: Some((Rarete::Legendaire, 20)),
     },
     Oeuf {
@@ -213,6 +264,7 @@ pub const OEUFS: [Oeuf; 10] = [
         bonus_shiny: 2.0,
         bonus_modif: 8.0,
         dispo: Some((8 * H, 4 * H, 2 * H)),
+        heure_locale: false,
         pitie: Some((Rarete::Mythique, 20)),
     },
     Oeuf {
@@ -223,7 +275,8 @@ pub const OEUFS: [Oeuf; 10] = [
         coquille: [[0x20, 0x18, 0x28], [0xff, 0xc0, 0x40]],
         bonus_shiny: 10.0,
         bonus_modif: 3.0,
-        dispo: Some((24 * H, 22 * H, H)),
+        dispo: Some((24 * H, 21 * H, H)),
+        heure_locale: true,
         pitie: Some((Rarete::Irreel, 20)),
     },
     // v0.22 : au-dessus de l'ambre, les meilleures chances de Céleste et d'Irréel (ajouté à la
@@ -237,6 +290,7 @@ pub const OEUFS: [Oeuf; 10] = [
         bonus_shiny: 1.0,
         bonus_modif: 1.0,
         dispo: None,
+        heure_locale: false,
         pitie: Some((Rarete::Irreel, 20)),
     },
     // v0.22 : source principale du Futuriste, entre l'ambre et l'aurore (ajouté à la FIN).
@@ -249,6 +303,7 @@ pub const OEUFS: [Oeuf; 10] = [
         bonus_shiny: 1.0,
         bonus_modif: 1.0,
         dispo: None,
+        heure_locale: false,
         pitie: Some((Rarete::Celeste, 15)),
     },
 ];
@@ -1556,19 +1611,24 @@ mod tests {
     #[test]
     fn oeufs_exceptionnels() {
         let doré = &OEUFS[5];
-        // Doré : 0 h-2 h toutes les 8 h (UTC) ; Éclipse : 22 h-23 h.
+        // Doré : 0 h-2 h toutes les 8 h (UTC) ; Éclipse : 21 h-22 h (locale ; décalage 0 en test).
         assert!(doré.disponible(0) && doré.disponible(2 * H - 1) && !doré.disponible(2 * H));
         assert!(doré.disponible(8 * H + 60));
         assert_eq!(doré.attente(2 * H), Some(6 * H));
         assert_eq!(doré.attente(H), Some(H));
         let eclipse = &OEUFS[7];
-        assert!(eclipse.disponible(22 * H) && !eclipse.disponible(23 * H));
+        assert!(eclipse.heure_locale && !doré.heure_locale);
+        assert!(!eclipse.disponible(21 * H - 1) && eclipse.disponible(21 * H));
+        assert!(eclipse.disponible(22 * H - 1) && !eclipse.disponible(22 * H));
+        assert_eq!(eclipse.attente(21 * H + 60), Some(H - 60));
+        assert_eq!(eclipse.attente(22 * H), Some(23 * H));
         assert!(OEUFS[0].disponible(12345) && OEUFS[0].attente(0).is_none());
-        // Chaque heure du jour : au plus un œuf exceptionnel à la fois, jamais aucun moment.
+        // Chaque heure du jour : au plus un œuf exceptionnel UTC à la fois (l'Éclipse, en heure
+        // locale, peut croiser les autres).
         for h in 0..24 {
             let n = OEUFS
                 .iter()
-                .filter(|o| o.dispo.is_some() && o.disponible(h * H))
+                .filter(|o| o.dispo.is_some() && !o.heure_locale && o.disponible(h * H))
                 .count();
             assert!(n <= 1, "{h} h : {n}");
         }
