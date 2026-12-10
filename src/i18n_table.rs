@@ -210,7 +210,7 @@ pub static TABLE: &[(&str, &str)] = &[
     ("Pris dans l'ambre depuis des millions d'années. Quelque chose bouge dedans.", "Trapped in amber for millions of years. Something moves inside."),
     ("Deux heures toutes les huit heures. Shiny ×5, modificateurs ×4.", "Two hours every eight hours. Shiny ×5, modifiers ×4."),
     ("Deux heures toutes les huit heures. Modificateurs ×8, shiny ×2.", "Two hours every eight hours. Modifiers ×8, shiny ×2."),
-    ("Une heure par jour, à la nuit tombée. Créatures mythiques, shiny ×10.", "One hour a day, at nightfall. Mythic creatures, shiny ×10."),
+    ("Chaque soir de 20 h 45 à minuit. Créatures mythiques, shiny ×10.", "Every evening from 8:45 pm to midnight. Mythic creatures, shiny ×10."),
     ("Né sous une aurore polaire, il en garde les lueurs. Céleste et Irréel bien plus souvent.", "Born under the polar lights, it still glows with them. Celestial and Unreal far more often."),
     ("Une coque de chrome parcourue de circuits néon. Il bourdonne doucement.", "A chrome shell laced with neon circuits. It hums softly."),
     ("Récif corallien", "Coral reef"),

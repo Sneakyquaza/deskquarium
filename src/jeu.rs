@@ -269,13 +269,13 @@ pub const OEUFS: [Oeuf; 10] = [
     },
     Oeuf {
         nom: "Œuf de l'Éclipse",
-        description: "Une heure par jour, à la nuit tombée. Créatures mythiques, shiny ×10.",
+        description: "Chaque soir de 20 h 45 à minuit. Créatures mythiques, shiny ×10.",
         prix: 5_000_000_000.0,
         chances: [0.0, 0.0, 0.0, 10.0, 30.0, 30.0, 2.0, 0.0, 20.0, 8.0],
         coquille: [[0x20, 0x18, 0x28], [0xff, 0xc0, 0x40]],
         bonus_shiny: 10.0,
         bonus_modif: 3.0,
-        dispo: Some((24 * H, 21 * H, H)),
+        dispo: Some((24 * H, 20 * H + 45 * 60, 3 * H + 15 * 60)),
         heure_locale: true,
         pitie: Some((Rarete::Irreel, 20)),
     },
@@ -1611,17 +1611,18 @@ mod tests {
     #[test]
     fn oeufs_exceptionnels() {
         let doré = &OEUFS[5];
-        // Doré : 0 h-2 h toutes les 8 h (UTC) ; Éclipse : 21 h-22 h (locale ; décalage 0 en test).
+        // Doré : 0 h-2 h toutes les 8 h (UTC) ; Éclipse : 20 h 45-24 h (locale ; décalage 0 en test).
         assert!(doré.disponible(0) && doré.disponible(2 * H - 1) && !doré.disponible(2 * H));
         assert!(doré.disponible(8 * H + 60));
         assert_eq!(doré.attente(2 * H), Some(6 * H));
         assert_eq!(doré.attente(H), Some(H));
         let eclipse = &OEUFS[7];
         assert!(eclipse.heure_locale && !doré.heure_locale);
-        assert!(!eclipse.disponible(21 * H - 1) && eclipse.disponible(21 * H));
-        assert!(eclipse.disponible(22 * H - 1) && !eclipse.disponible(22 * H));
-        assert_eq!(eclipse.attente(21 * H + 60), Some(H - 60));
-        assert_eq!(eclipse.attente(22 * H), Some(23 * H));
+        let debut = 20 * H + 45 * 60;
+        assert!(!eclipse.disponible(debut - 1) && eclipse.disponible(debut));
+        assert!(eclipse.disponible(24 * H - 1) && !eclipse.disponible(24 * H));
+        assert_eq!(eclipse.attente(debut + 60), Some(24 * H - debut - 60));
+        assert_eq!(eclipse.attente(24 * H), Some(debut));
         assert!(OEUFS[0].disponible(12345) && OEUFS[0].attente(0).is_none());
         // Chaque heure du jour : au plus un œuf exceptionnel UTC à la fois (l'Éclipse, en heure
         // locale, peut croiser les autres).
